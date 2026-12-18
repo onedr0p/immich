@@ -1,0 +1,481 @@
+suite: server
+templates:
+  - server.tpl
+chart:
+  appVersion: v1.2.3
+values:
+  - ../ci/lint-values.yaml
+tests:
+  - it: renders the server Deployment
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: Deployment
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-immich-server
+      - equal:
+          path: spec.strategy.type
+          value: Recreate
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/immich-app/immich-server:v1.2.3
+      - equal:
+          path: spec.template.spec.securityContext.runAsUser
+          value: 1000
+      - notExists:
+          path: spec.template.metadata.annotations
+      - notExists:
+          path: spec.template.metadata.labels["helm.sh/chart"]
+
+  - it: connects to the database, Redis and machine learning
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: DB_URL
+            valueFrom:
+              secretKeyRef:
+                name: immich-postgres-app
+                key: uri
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: REDIS_HOSTNAME
+            value: valkey
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: REDIS_PORT
+            value: "6379"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: IMMICH_CONFIG_MACHINE_LEARNING_URLS
+            value: '["http://RELEASE-NAME-immich-machine-learning:3003"]'
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: IMMICH_CONFIG_FILE
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: REDIS_PASSWORD
+          any: true
+
+  - it: reads the Redis password from a Secret
+    set:
+      redis.existingSecret: valkey-auth
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: REDIS_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: valkey-auth
+                key: password
+
+  - it: mounts the library claim and an emptyDir cache
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: data
+            persistentVolumeClaim:
+              claimName: immich-data
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: cache
+            emptyDir: {}
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: data
+            mountPath: /data
+
+  - it: mounts a cache claim
+    set:
+      server.persistence.cache.existingClaim: immich-cache
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: cache
+            persistentVolumeClaim:
+              claimName: immich-cache
+
+  - it: pins the digest with the default tag
+    set:
+      server.image.digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/immich-app/immich-server:v1.2.3@sha256:0000000000000000000000000000000000000000000000000000000000000000
+
+  - it: ignores the digest when the tag is set
+    set:
+      server.image.tag: main
+      server.image.digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/immich-app/immich-server:main
+
+  - it: mounts the config file and rolls the pod when it changes
+    set:
+      config:
+        trash:
+          days: 10
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: IMMICH_CONFIG_FILE
+            value: /config/config.yaml
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: config
+            configMap:
+              name: RELEASE-NAME-immich-config
+      - matchRegex:
+          path: spec.template.metadata.annotations["checksum/config"]
+          pattern: ^[0-9a-f]{64}$
+
+  - it: mounts an existing ConfigMap without a checksum
+    set:
+      existingConfigMap: immich-settings
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: config
+            configMap:
+              name: immich-settings
+      - notExists:
+          path: spec.template.metadata.annotations
+
+  - it: renders env as strings and maps after the chart's variables
+    set:
+      server.env:
+        TZ: Etc/UTC
+        IMMICH_LOG_LEVEL: verbose
+        IMMICH_CONFIG_OAUTH_CLIENT_SECRET:
+          valueFrom:
+            secretKeyRef:
+              name: immich-oauth
+              key: client-secret
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TZ
+            value: Etc/UTC
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: IMMICH_CONFIG_OAUTH_CLIENT_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: immich-oauth
+                key: client-secret
+      - equal:
+          path: spec.template.spec.containers[0].env[0].name
+          value: DB_URL
+
+  - it: exposes metrics
+    set:
+      metrics.enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: IMMICH_TELEMETRY_INCLUDE
+            value: all
+      - contains:
+          path: spec.template.spec.containers[0].ports
+          content:
+            name: api-metrics
+            containerPort: 8081
+            protocol: TCP
+      - contains:
+          path: spec.template.spec.containers[0].ports
+          content:
+            name: worker-metrics
+            containerPort: 8082
+            protocol: TCP
+
+  - it: leaves the machine learning URL to config when machine learning is disabled
+    set:
+      machineLearning.enabled: false
+      config:
+        machineLearning:
+          urls: [http://ml.example.com:3003]
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: IMMICH_CONFIG_MACHINE_LEARNING_URLS
+          any: true
+
+  - it: sets scheduling and runtime options
+    set:
+      server.runtimeClassName: nvidia
+      server.priorityClassName: high
+      server.nodeSelector:
+        kubernetes.io/arch: amd64
+      server.tolerations:
+        - key: gpu
+          operator: Exists
+      imagePullSecrets:
+        - name: registry
+    asserts:
+      - equal:
+          path: spec.template.spec.runtimeClassName
+          value: nvidia
+      - equal:
+          path: spec.template.spec.priorityClassName
+          value: high
+      - equal:
+          path: spec.template.spec.nodeSelector
+          value:
+            kubernetes.io/arch: amd64
+      - equal:
+          path: spec.template.spec.tolerations[0].key
+          value: gpu
+      - equal:
+          path: spec.template.spec.imagePullSecrets[0].name
+          value: registry
+
+  - it: runs one replica by default
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 1
+
+  - it: scales the server
+    set:
+      server.replicas: 3
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 3
+
+  - it: spreads the pods
+    set:
+      server.topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/component: server
+    asserts:
+      - equal:
+          path: spec.template.spec.topologySpreadConstraints[0].topologyKey
+          value: kubernetes.io/hostname
+
+  - it: annotates the Deployment
+    set:
+      server.annotations:
+        reloader.stakater.com/auto: "true"
+    asserts:
+      - equal:
+          path: metadata.annotations["reloader.stakater.com/auto"]
+          value: "true"
+      - notExists:
+          path: spec.template.metadata.annotations["reloader.stakater.com/auto"]
+
+  - it: adds init containers and resource claims
+    set:
+      server.initContainers:
+        - name: sidecar
+          image: busybox
+          restartPolicy: Always
+      server.resourceClaims:
+        - name: gpu
+          resourceClaimTemplateName: gpu
+      server.resources:
+        claims:
+          - name: gpu
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].restartPolicy
+          value: Always
+      - equal:
+          path: spec.template.spec.resourceClaims[0].resourceClaimTemplateName
+          value: gpu
+      - equal:
+          path: spec.template.spec.containers[0].resources.claims[0].name
+          value: gpu
+
+  - it: keeps env names that look like YAML booleans
+    set:
+      server.env:
+        "ON": "yes"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: "ON"
+            value: "yes"
+
+  - it: passes Kubernetes fields through
+    set:
+      server.strategy:
+        type: RollingUpdate
+        rollingUpdate:
+          maxSurge: 0
+          maxUnavailable: 1
+      server.livenessProbe:
+        httpGet:
+          path: /api/server/ping
+          port: 2283
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet.port
+          value: 2283
+      - equal:
+          path: spec.strategy.rollingUpdate.maxSurge
+          value: 0
+
+  - it: adds pod labels
+    set:
+      server.podLabels:
+        team: photos
+    asserts:
+      - equal:
+          path: spec.template.metadata.labels.team
+          value: photos
+      - equal:
+          path: spec.template.metadata.labels["app.kubernetes.io/component"]
+          value: server
+
+  - it: refuses a pod label the chart sets
+    set:
+      server.podLabels:
+        app.kubernetes.io/component: photos
+    asserts:
+      - failedTemplate:
+          errorPattern: server.podLabels.app.kubernetes.io/component is set by the chart
+
+  - it: refuses a name inside an env map
+    set:
+      server.env:
+        CUSTOM:
+          name: DB_URL
+          value: postgresql://other/db
+    asserts:
+      - failedTemplate:
+          errorPattern: "additional properties 'name' not allowed"
+
+  - it: requires the database Secret
+    set:
+      database.existingSecret: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: database.existingSecret is required
+
+  - it: requires the Redis host
+    set:
+      redis.host: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: redis.host is required
+
+  - it: requires the library claim
+    set:
+      server.persistence.data.existingClaim: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: server.persistence.data.existingClaim is required
+
+  - it: refuses a variable the chart sets
+    set:
+      server.env:
+        DB_URL: postgresql://immich@db/immich
+    asserts:
+      - failedTemplate:
+          errorPattern: server.env.DB_URL is set by the chart
+
+  - it: refuses the OAuth client secret in config
+    set:
+      config:
+        oauth:
+          clientSecret: hunter2
+    asserts:
+      - failedTemplate:
+          errorPattern: Set IMMICH_CONFIG_OAUTH_CLIENT_SECRET in server.env
+
+  - it: refuses the SMTP password in config
+    set:
+      config:
+        notifications:
+          smtp:
+            transport:
+              password: hunter2
+    asserts:
+      - failedTemplate:
+          errorPattern: Set IMMICH_CONFIG_NOTIFICATIONS_SMTP_TRANSPORT_PASSWORD in server.env
+
+  - it: refuses the Apprise password in config
+    set:
+      config:
+        notifications:
+          apprise:
+            password: hunter2
+    asserts:
+      - failedTemplate:
+          errorPattern: Set IMMICH_CONFIG_NOTIFICATIONS_APPRISE_PASSWORD in server.env
+
+  - it: accepts an empty secret in config
+    set:
+      config:
+        oauth:
+          enabled: true
+          clientSecret: ""
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: refuses the machine learning URLs in config
+    set:
+      config:
+        machineLearning:
+          urls: [http://ml.example.com:3003]
+    asserts:
+      - failedTemplate:
+          errorPattern: config.machineLearning.urls is set by the chart
+
+  - it: refuses a secret under a dotted key in config
+    set:
+      config:
+        oauth.clientSecret: hunter2
+    asserts:
+      - failedTemplate:
+          errorPattern: Set IMMICH_CONFIG_OAUTH_CLIENT_SECRET in server.env
+
+  - it: refuses the machine learning URLs under a dotted key in config
+    set:
+      config:
+        machineLearning.urls: [http://ml.example.com:3003]
+    asserts:
+      - failedTemplate:
+          errorPattern: config.machineLearning.urls is set by the chart
+
+  - it: refuses config together with an existing ConfigMap
+    set:
+      existingConfigMap: immich-settings
+      config:
+        trash:
+          days: 10
+    asserts:
+      - failedTemplate:
+          errorPattern: config and existingConfigMap are mutually exclusive

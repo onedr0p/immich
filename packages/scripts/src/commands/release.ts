@@ -23,6 +23,7 @@ const Files = {
     ),
   },
   ExampleEnv: join(root, 'docker/example.env'),
+  Chart: join(root, 'charts/immich/Chart.yaml'),
   Docs: {
     Env: join(root, 'docs/docs/install/environment-variables.md'),
     Upgrading: join(root, 'docs/docs/install/upgrading.md'),
@@ -56,6 +57,9 @@ export const handleRelease = ({ type }: ReleaseOptions) => {
     cwd: join(root, 'machine-learning'),
     stdio: 'inherit',
   });
+
+  pump(Files.Chart, /^version: .*$/m, `version: ${newVersionRaw}`);
+  pump(Files.Chart, /^appVersion: .*$/m, `appVersion: v${newVersionRaw}`);
 
   // mobile
   pump(

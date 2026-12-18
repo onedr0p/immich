@@ -210,6 +210,63 @@ jobs:
       build-args: |
         DEVICE=cpu
 
+  chart:
+    name: Publish Helm Chart
+    needs: [pre-job, machine-learning, server]
+    if: ${{ github.event_name == 'release' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    defaults:
+      run:
+        working-directory: ./charts/immich
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Mise
+        uses: immich-app/devtools/actions/use-mise@e92a4508ccceb1df90266909c3d6a11346af1ca3 # use-mise-action-v3.2.5
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          working_directory: ./charts/immich
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pin the released image digests
+        run: |
+          SERVER_DIGEST=$(docker buildx imagetools inspect "${GHCR_NAMESPACE}/immich-server:${TAG}" --format '{{.Manifest.Digest}}')
+          ML_DIGEST=$(docker buildx imagetools inspect "${GHCR_NAMESPACE}/immich-machine-learning:${TAG}" --format '{{.Manifest.Digest}}')
+          [[ "${SERVER_DIGEST}" == sha256:* && "${ML_DIGEST}" == sha256:* ]] || { echo "could not read the image digests" >&2; exit 1; }
+          export SERVER_DIGEST ML_DIGEST
+          yq -i '.server.image.digest = strenv(SERVER_DIGEST) | .machineLearning.image.digest = strenv(ML_DIGEST)' values.yaml
+
+      - name: Package the chart
+        run: helm package . --version "${TAG#v}" --app-version "${TAG}"
+
+      - name: Push the chart
+        id: push
+        run: |
+          helm push "immich-${TAG#v}.tgz" "oci://${GHCR_NAMESPACE}/charts" 2>&1 | tee push.log
+          digest=$(sed -n 's/^Digest: //p' push.log)
+          [[ "${digest}" == sha256:* ]] || { echo "helm push printed no digest" >&2; exit 1; }
+          echo "digest=${digest}" >> "${GITHUB_OUTPUT}"
+
+      - name: Sign the chart
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: cosign sign --yes "${GHCR_NAMESPACE}/charts/immich@${DIGEST}"
+
   mirror:
     name: Mirror to Docker Hub
     needs: [pre-job, machine-learning, server]

@@ -1,0 +1,8 @@
+database:
+  existingSecret: immich-postgres-app
+redis:
+  host: valkey
+server:
+  persistence:
+    data:
+      existingClaim: immich-data

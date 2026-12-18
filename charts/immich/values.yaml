@@ -1,0 +1,654 @@
+# @schema.root
+# additionalProperties: false
+# @schema.root
+
+server:
+  image:
+    # -- Server image repository.
+    repository: ghcr.io/immich-app/immich-server
+    # -- Image tag. Empty uses the chart's appVersion.
+    tag: ""
+    # -- Image digest. Used only with the default tag. The release pipeline fills it in.
+    digest: ""
+    # -- Image pull policy.
+    pullPolicy: IfNotPresent
+  # @schema
+  # type: integer
+  # minimum: 0
+  # @schema
+  # -- Number of server pods. More than one needs a ReadWriteMany library claim. See [Storage](#storage).
+  replicas: 1
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # properties: {}
+  # @schema
+  # -- Deployment update strategy. `Recreate` keeps two pods from mounting a ReadWriteOnce claim at the same time.
+  strategy:
+    type: Recreate
+  persistence:
+    data:
+      # -- Required. Existing PersistentVolumeClaim mounted at `/data`, which holds uploads, thumbnails, encoded videos and backups.
+      existingClaim: ""
+    cache:
+      # -- Existing PersistentVolumeClaim mounted at `/cache`, which holds downloaded data that must persist. Empty uses an emptyDir.
+      existingClaim: ""
+  # @schema
+  # type: object
+  # additionalProperties:
+  #   anyOf:
+  #     - type: [string, number, boolean]
+  #     - type: object
+  #       properties:
+  #         value:
+  #           type: string
+  #         valueFrom:
+  #           type: object
+  #       additionalProperties: false
+  # @schema
+  # -- Environment variables of the server container, keyed by name. A value is a string, or a map with `value` or `valueFrom`. The variables that the chart sets are refused.
+  env: {}
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  # @schema
+  # -- Secrets and ConfigMaps loaded as environment variables.
+  envFrom: []
+  service:
+    # -- Service type.
+    type: ClusterIP
+    # -- Service port.
+    port: 2283
+    # @schema
+    # type: object
+    # additionalProperties:
+    #   type: string
+    # @schema
+    # -- Service annotations.
+    annotations: {}
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # properties: {}
+  # @schema
+  # -- Resource requests and limits.
+  resources: {}
+  # @schema
+  # type: object
+  # additionalProperties:
+  #   type: string
+  # @schema
+  # -- Deployment annotations, for example `reloader.stakater.com/auto: "true"` to restart the pods when a Secret they read changes.
+  annotations: {}
+  # @schema
+  # type: object
+  # additionalProperties:
+  #   type: string
+  # @schema
+  # -- Pod annotations.
+  podAnnotations: {}
+  # @schema
+  # type: object
+  # additionalProperties:
+  #   type: string
+  # @schema
+  # -- Pod labels.
+  podLabels: {}
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # properties: {}
+  # @schema
+  # -- Pod security context. The server runs as user and group 1000.
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # properties: {}
+  # @schema
+  # -- Container security context.
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # properties: {}
+  # @schema
+  # -- Liveness probe.
+  livenessProbe:
+    httpGet:
+      path: /api/server/ping
+      port: http
+    periodSeconds: 30
+    timeoutSeconds: 2
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # properties: {}
+  # @schema
+  # -- Readiness probe.
+  readinessProbe:
+    httpGet:
+      path: /api/server/ping
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 2
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # properties: {}
+  # @schema
+  # -- Startup probe. The server runs database migrations and vector reindexing before it listens, so it allows 60 minutes.
+  startupProbe:
+    httpGet:
+      path: /api/server/ping
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 2
+    failureThreshold: 360
+  # -- RuntimeClass of the pod, for example `nvidia` for hardware transcoding.
+  runtimeClassName: ""
+  # -- PriorityClass of the pod.
+  priorityClassName: ""
+  # @schema
+  # type: object
+  # additionalProperties:
+  #   type: string
+  # @schema
+  # -- Node selector.
+  nodeSelector: {}
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  # @schema
+  # -- Tolerations.
+  tolerations: []
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # properties: {}
+  # @schema
+  # -- Affinity.
+  affinity: {}
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  # @schema
+  # -- Topology spread constraints. Select the pods with the `app.kubernetes.io/instance` and `app.kubernetes.io/component` labels.
+  topologySpreadConstraints: []
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  # @schema
+  # -- Additional volumes.
+  volumes: []
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  # @schema
+  # -- Additional volume mounts of the server container.
+  volumeMounts: []
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  # @schema
+  # -- Init containers of the server pod. An init container with `restartPolicy: Always` runs as a sidecar.
+  initContainers: []
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  # @schema
+  # -- Dynamic resource allocation claims of the pod, such as a GPU. Reference them in `resources.claims`.
+  resourceClaims: []
+
+machineLearning:
+  # -- Run the machine learning service. When disabled, set `config.machineLearning` to point to another instance or to turn machine learning off.
+  enabled: true
+  image:
+    # -- Machine learning image repository.
+    repository: ghcr.io/immich-app/immich-machine-learning
+    # -- Image tag. Empty uses the chart's appVersion.
+    tag: ""
+    # @schema
+    # enum: ["", armnn, cuda, openvino, rknn, rocm]
+    # @schema
+    # -- Hardware acceleration variant, appended to the tag.
+    variant: ""
+    # -- Image digest. Used only with the default tag and no variant. The release pipeline fills it in.
+    digest: ""
+    # -- Image pull policy.
+    pullPolicy: IfNotPresent
+  # @schema
+  # type: integer
+  # minimum: 0
+  # @schema
+  # -- Number of machine learning pods. Each one loads its own models. See [Machine learning](#machine-learning).
+  replicas: 1
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # properties: {}
+  # @schema
+  # -- Deployment update strategy.
+  strategy:
+    type: Recreate
+  persistence:
+    cache:
+      # -- Existing PersistentVolumeClaim mounted at `/cache`, which holds downloaded models. Empty uses an emptyDir, so models download again after every restart.
+      existingClaim: ""
+  # @schema
+  # type: object
+  # additionalProperties:
+  #   anyOf:
+  #     - type: [string, number, boolean]
+  #     - type: object
+  #       properties:
+  #         value:
+  #           type: string
+  #         valueFrom:
+  #           type: object
+  #       additionalProperties: false
+  # @schema
+  # -- Environment variables of the machine learning container, keyed by name. A value is a string, or a map with `value` or `valueFrom`.
+  env: {}
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  # @schema
+  # -- Secrets and ConfigMaps loaded as environment variables.
+  envFrom: []
+  service:
+    # -- Service port.
+    port: 3003
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # properties: {}
+  # @schema
+  # -- Resource requests and limits, for example a GPU.
+  resources: {}
+  # @schema
+  # type: object
+  # additionalProperties:
+  #   type: string
+  # @schema
+  # -- Deployment annotations, for example `reloader.stakater.com/auto: "true"` to restart the pods when a Secret they read changes.
+  annotations: {}
+  # @schema
+  # type: object
+  # additionalProperties:
+  #   type: string
+  # @schema
+  # -- Pod annotations.
+  podAnnotations: {}
+  # @schema
+  # type: object
+  # additionalProperties:
+  #   type: string
+  # @schema
+  # -- Pod labels.
+  podLabels: {}
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # properties: {}
+  # @schema
+  # -- Pod security context. Machine learning runs as user and group 1000.
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # properties: {}
+  # @schema
+  # -- Container security context.
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop:
+        - ALL
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # properties: {}
+  # @schema
+  # -- Liveness probe.
+  livenessProbe:
+    httpGet:
+      path: /ping
+      port: http
+    periodSeconds: 30
+    timeoutSeconds: 2
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # properties: {}
+  # @schema
+  # -- Readiness probe.
+  readinessProbe:
+    httpGet:
+      path: /ping
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 2
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # properties: {}
+  # @schema
+  # -- Startup probe. With preloaded models, machine learning downloads and loads them before it listens, so it allows 30 minutes.
+  startupProbe:
+    httpGet:
+      path: /ping
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 2
+    failureThreshold: 180
+  # -- RuntimeClass of the pod, for example `nvidia`.
+  runtimeClassName: ""
+  # -- PriorityClass of the pod.
+  priorityClassName: ""
+  # @schema
+  # type: object
+  # additionalProperties:
+  #   type: string
+  # @schema
+  # -- Node selector.
+  nodeSelector: {}
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  # @schema
+  # -- Tolerations.
+  tolerations: []
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # properties: {}
+  # @schema
+  # -- Affinity.
+  affinity: {}
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  # @schema
+  # -- Topology spread constraints. Select the pods with the `app.kubernetes.io/instance` and `app.kubernetes.io/component` labels.
+  topologySpreadConstraints: []
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  # @schema
+  # -- Additional volumes.
+  volumes: []
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  # @schema
+  # -- Additional volume mounts of the machine learning container.
+  volumeMounts: []
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  # @schema
+  # -- Init containers of the machine learning pod. An init container with `restartPolicy: Always` runs as a sidecar.
+  initContainers: []
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  # @schema
+  # -- Dynamic resource allocation claims of the pod, such as a GPU. Reference them in `resources.claims`.
+  resourceClaims: []
+
+database:
+  # -- Required. Secret holding the PostgreSQL connection URL. A CloudNativePG cluster's `<cluster>-app` Secret works as it is.
+  existingSecret: ""
+  # -- Key of the connection URL in that Secret.
+  key: uri
+
+redis:
+  # -- Required. Hostname of the Redis-compatible server.
+  host: ""
+  # -- Port of the Redis-compatible server.
+  port: 6379
+  # -- Secret holding the password. Empty connects without a password.
+  existingSecret: ""
+  # -- Key of the password in that Secret.
+  key: password
+
+# @schema
+# type: object
+# additionalProperties: true
+# @schema
+# -- Immich settings, with the same structure as the config file. Rendered into a ConfigMap as it is, without templating. Passwords and keys are refused: set them as `IMMICH_CONFIG_*` variables in `server.env` instead.
+config: {}
+
+# -- Existing ConfigMap with a `config.yaml` key, used as the config file instead of `config`.
+existingConfigMap: ""
+
+metrics:
+  # -- Expose the server's Prometheus metrics on ports 8081 (api) and 8082 (microservices) through a metrics Service.
+  enabled: false
+  serviceMonitor:
+    # -- Create a Prometheus Operator ServiceMonitor for the metrics Service. Requires `metrics.enabled`.
+    enabled: false
+    # -- Scrape interval.
+    interval: 30s
+    # -- Scrape timeout.
+    scrapeTimeout: 10s
+    # @schema
+    # type: object
+    # additionalProperties:
+    #   type: string
+    # @schema
+    # -- ServiceMonitor labels.
+    labels: {}
+
+ingress:
+  # -- Expose the server through an Ingress.
+  enabled: false
+  # -- IngressClass name.
+  className: ""
+  # @schema
+  # type: object
+  # additionalProperties:
+  #   type: string
+  # @schema
+  # -- Ingress annotations.
+  annotations: {}
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  #   additionalProperties: false
+  #   properties:
+  #     host: { type: string }
+  #     paths:
+  #       type: array
+  #       items:
+  #         type: object
+  #         additionalProperties: false
+  #         properties:
+  #           path: { type: string }
+  #           pathType: { type: string }
+  # @schema
+  # -- Ingress hosts and their paths.
+  hosts:
+    - host: immich.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  # @schema
+  # -- Ingress TLS configuration.
+  tls: []
+
+httpRoute:
+  # -- Expose the server through a Gateway API HTTPRoute.
+  enabled: false
+  # @schema
+  # type: object
+  # additionalProperties:
+  #   type: string
+  # @schema
+  # -- HTTPRoute annotations.
+  annotations: {}
+  # @schema
+  # type: object
+  # additionalProperties:
+  #   type: string
+  # @schema
+  # -- HTTPRoute labels.
+  labels: {}
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  # @schema
+  # -- Gateways and listeners the route attaches to.
+  parentRefs: []
+  # @schema
+  # type: array
+  # items:
+  #   type: string
+  # @schema
+  # -- Hostnames the route matches.
+  hostnames: []
+  # @schema
+  # type: object
+  # additionalProperties: false
+  # properties:
+  #   request:
+  #     type: string
+  #   backendRequest:
+  #     type: string
+  # @schema
+  # -- Timeouts of the route rule, for example `request: 600s` for large uploads.
+  timeouts: {}
+
+networkPolicy:
+  # -- Create NetworkPolicies for the server and machine learning pods. The server accepts its ports from any peer. Machine learning accepts only the server and the `helm test` pod. Both reach the cluster's DNS, the ports in `egressPorts` and what `extraEgress` adds. The server also reaches PostgreSQL, Redis and machine learning.
+  enabled: false
+  # @schema
+  # enum: [auto, default, cilium, calico]
+  # @schema
+  # -- Policy flavor: `default` (networking.k8s.io/v1 NetworkPolicy), `cilium` (cilium.io/v2 CiliumNetworkPolicy), `calico` (projectcalico.org/v3 NetworkPolicy) or `auto`. `auto` is `cilium` when the cluster serves CiliumNetworkPolicy, `calico` when it serves Calico's NetworkPolicy, and `default` otherwise. `helm template` without `--api-versions` renders `default`.
+  type: auto
+  dns:
+    # -- Namespace of the cluster's DNS pods.
+    namespace: kube-system
+    # @schema
+    # type: object
+    # additionalProperties:
+    #   type: string
+    # @schema
+    # -- Labels of the cluster's DNS pods. Empty means `k8s-app: kube-dns`.
+    podSelector: {}
+    # @schema
+    # type: array
+    # items:
+    #   type: string
+    #   pattern: "^[0-9A-Fa-f.:]+$"
+    # @schema
+    # -- Addresses of a NodeLocal DNSCache, such as `169.254.20.10`. The Cilium flavor allows DNS to the node itself instead, because Cilium gives the node's addresses the host identity.
+    nodeLocalAddresses: []
+  # @schema
+  # type: array
+  # maxItems: 40
+  # items:
+  #   type: integer
+  #   minimum: 1
+  #   maximum: 65535
+  # @schema
+  # -- TCP ports that the server and machine learning pods can reach at any address. Port 443 covers model downloads, the version check, OAuth and webhooks. CiliumNetworkPolicy allows at most 40 ports in a rule.
+  egressPorts:
+    - 443
+  postgres:
+    # -- Port of the PostgreSQL pods.
+    port: 5432
+    # -- Namespace of the PostgreSQL pods. Empty means the release namespace.
+    namespace: ""
+    # @schema
+    # type: object
+    # additionalProperties:
+    #   type: string
+    # @schema
+    # -- Labels of the PostgreSQL pods, such as `cnpg.io/cluster: immich-postgres`. CloudNativePG also gives that label to the pods of a Pooler. Empty selects every pod in `namespace`.
+    podSelector: {}
+  redis:
+    # @schema
+    # type: [integer, "null"]
+    # minimum: 1
+    # maximum: 65535
+    # @schema
+    # -- (int) Port of the Redis-compatible pods. Empty means `redis.port`. Set it if the Service maps `redis.port` to another pod port, because policies match the pod port.
+    port: null
+    # -- Namespace of the Redis-compatible pods. Empty means the release namespace.
+    namespace: ""
+    # @schema
+    # type: object
+    # additionalProperties:
+    #   type: string
+    # @schema
+    # -- Labels of the Redis-compatible pods, such as `app: valkey`. Empty selects every pod in `namespace`.
+    podSelector: {}
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  # @schema
+  # -- More egress rules for the server and machine learning pods, in the `egress` format of a networking.k8s.io/v1 NetworkPolicy. They render as a NetworkPolicy of their own in every flavor, because Cilium and Calico allow what any policy that selects a pod allows.
+  extraEgress: []
+
+# @schema
+# type: array
+# items:
+#   type: object
+# @schema
+# -- Secrets for pulling images from a private registry.
+imagePullSecrets: []
+# -- Replaces the chart name in resource names.
+nameOverride: ""
+# -- Replaces the full resource name prefix.
+fullnameOverride: ""
+
+tests:
+  image:
+    # -- Image of the `helm test` pod.
+    repository: mirror.gcr.io/curlimages/curl
+    # -- Tag of the `helm test` image.
+    tag: latest
+    # -- Pull policy of the `helm test` image.
+    pullPolicy: IfNotPresent

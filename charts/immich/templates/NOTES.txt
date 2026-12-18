@@ -1,0 +1,11 @@
+Immich {{ .Chart.AppVersion }} is installed as {{ include "immich.fullname" . }}.
+
+{{- if .Values.ingress.enabled }}
+Open https://{{ (first .Values.ingress.hosts).host }} to create the first admin account.
+{{- else if and .Values.httpRoute.enabled .Values.httpRoute.hostnames }}
+Open https://{{ first .Values.httpRoute.hostnames }} to create the first admin account.
+{{- else }}
+Route traffic to {{ include "immich.serverName" . }}.{{ .Release.Namespace }}.svc:{{ .Values.server.service.port }}, then open it to create the first admin account.
+{{- end }}
+
+Run `helm test {{ .Release.Name }} -n {{ .Release.Namespace }}` to check that the server{{ if .Values.machineLearning.enabled }} and machine learning answer{{ else }} answers{{ end }}.

@@ -1,0 +1,19 @@
+apiVersion: v2
+name: immich
+description: High performance self-hosted photo and video management solution
+type: application
+kubeVersion: ">=1.35.0-0"
+version: 4.0.0-rc.0
+appVersion: v4.0.0-rc.0
+home: https://immich.app
+icon: https://raw.githubusercontent.com/immich-app/immich/main/design/immich-logo.svg
+sources:
+  - https://github.com/immich-app/immich
+maintainers:
+  - name: immich-app
+    url: https://github.com/immich-app
+keywords:
+  - immich
+  - photos
+  - videos
+  - self-hosted

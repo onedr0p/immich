@@ -1,0 +1,64 @@
+suite: httproute
+templates:
+  - httproute.tpl
+values:
+  - ../ci/lint-values.yaml
+tests:
+  - it: renders nothing by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: routes the hostnames to the server Service
+    set:
+      httpRoute.enabled: true
+      httpRoute.parentRefs:
+        - name: gateway
+          namespace: gateway
+          sectionName: https
+      httpRoute.hostnames: [photos.example.com]
+      server.service.port: 8080
+    asserts:
+      - isKind:
+          of: HTTPRoute
+      - equal:
+          path: spec.parentRefs[0].name
+          value: gateway
+      - equal:
+          path: spec.hostnames
+          value: [photos.example.com]
+      - equal:
+          path: spec.rules[0].backendRefs[0]
+          value:
+            name: RELEASE-NAME-immich-server
+            port: 8080
+
+  - it: requires a parent
+    set:
+      httpRoute.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: httpRoute.parentRefs is required
+
+  - it: sets the rule timeouts
+    set:
+      httpRoute.enabled: true
+      httpRoute.parentRefs:
+        - name: gateway
+      httpRoute.timeouts:
+        request: 600s
+    asserts:
+      - equal:
+          path: spec.rules[0].timeouts.request
+          value: 600s
+
+  - it: refuses an unknown timeout
+    set:
+      httpRoute.enabled: true
+      httpRoute.parentRefs:
+        - name: gateway
+      httpRoute.timeouts:
+        idle: 10s
+    asserts:
+      - failedTemplate:
+          errorPattern: "additional properties 'idle' not allowed"

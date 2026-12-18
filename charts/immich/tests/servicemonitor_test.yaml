@@ -1,0 +1,42 @@
+suite: servicemonitor
+templates:
+  - servicemonitor.tpl
+values:
+  - ../ci/lint-values.yaml
+tests:
+  - it: renders nothing by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: scrapes both metrics ports
+    set:
+      metrics.enabled: true
+      metrics.serviceMonitor.enabled: true
+      metrics.serviceMonitor.labels:
+        release: prometheus
+    asserts:
+      - isKind:
+          of: ServiceMonitor
+      - equal:
+          path: metadata.labels.release
+          value: prometheus
+      - equal:
+          path: spec.selector.matchLabels["app.kubernetes.io/component"]
+          value: metrics
+      - equal:
+          path: spec.endpoints[0].port
+          value: api-metrics
+      - equal:
+          path: spec.endpoints[1].port
+          value: worker-metrics
+      - equal:
+          path: spec.endpoints[1].interval
+          value: 30s
+
+  - it: requires metrics
+    set:
+      metrics.serviceMonitor.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: metrics.serviceMonitor.enabled requires metrics.enabled

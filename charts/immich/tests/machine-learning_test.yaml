@@ -1,0 +1,156 @@
+suite: machine learning
+templates:
+  - machine-learning.tpl
+chart:
+  appVersion: v1.2.3
+values:
+  - ../ci/lint-values.yaml
+tests:
+  - it: renders the machine learning Deployment
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: Deployment
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-immich-machine-learning
+      - equal:
+          path: spec.template.spec.enableServiceLinks
+          value: false
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/immich-app/immich-machine-learning:v1.2.3
+      - notExists:
+          path: spec.template.spec.containers[0].env
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: cache
+            emptyDir: {}
+
+  - it: renders nothing when disabled
+    set:
+      machineLearning.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: appends the variant to the tag and ignores the digest
+    set:
+      machineLearning.image.variant: cuda
+      machineLearning.image.digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/immich-app/immich-machine-learning:v1.2.3-cuda
+
+  - it: pins the digest with the default tag and no variant
+    set:
+      machineLearning.image.digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/immich-app/immich-machine-learning:v1.2.3@sha256:0000000000000000000000000000000000000000000000000000000000000000
+
+  - it: mounts a cache claim
+    set:
+      machineLearning.persistence.cache.existingClaim: immich-model-cache
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: cache
+            persistentVolumeClaim:
+              claimName: immich-model-cache
+
+  - it: renders env and GPU resources
+    set:
+      machineLearning.env:
+        MACHINE_LEARNING_WORKERS: 2
+      machineLearning.resources:
+        limits:
+          nvidia.com/gpu: 1
+      machineLearning.runtimeClassName: nvidia
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MACHINE_LEARNING_WORKERS
+            value: "2"
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits["nvidia.com/gpu"]
+          value: 1
+      - equal:
+          path: spec.template.spec.runtimeClassName
+          value: nvidia
+
+  - it: refuses a pod label the chart sets
+    set:
+      machineLearning.podLabels:
+        app.kubernetes.io/instance: other
+    asserts:
+      - failedTemplate:
+          errorPattern: machineLearning.podLabels.app.kubernetes.io/instance is set by the chart
+
+  - it: runs one replica by default
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 1
+
+  - it: scales machine learning
+    set:
+      machineLearning.replicas: 2
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 2
+
+  - it: spreads the pods
+    set:
+      machineLearning.topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/component: machine-learning
+    asserts:
+      - equal:
+          path: spec.template.spec.topologySpreadConstraints[0].topologyKey
+          value: kubernetes.io/hostname
+
+  - it: annotates the Deployment
+    set:
+      machineLearning.annotations:
+        reloader.stakater.com/auto: "true"
+    asserts:
+      - equal:
+          path: metadata.annotations["reloader.stakater.com/auto"]
+          value: "true"
+      - notExists:
+          path: spec.template.metadata.annotations["reloader.stakater.com/auto"]
+
+  - it: adds init containers and resource claims
+    set:
+      machineLearning.initContainers:
+        - name: sidecar
+          image: busybox
+          restartPolicy: Always
+      machineLearning.resourceClaims:
+        - name: gpu
+          resourceClaimTemplateName: gpu
+      machineLearning.resources:
+        claims:
+          - name: gpu
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].restartPolicy
+          value: Always
+      - equal:
+          path: spec.template.spec.resourceClaims[0].resourceClaimTemplateName
+          value: gpu
+      - equal:
+          path: spec.template.spec.containers[0].resources.claims[0].name
+          value: gpu
