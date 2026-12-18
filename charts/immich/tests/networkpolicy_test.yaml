@@ -1,0 +1,405 @@
+suite: networkpolicy
+templates:
+  - networkpolicy.tpl
+release:
+  namespace: media
+values:
+  - ../ci/lint-values.yaml
+tests:
+  - it: renders nothing by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders standard NetworkPolicies when the cluster has no other policy API
+    set:
+      networkPolicy.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 2
+      - isKind:
+          of: NetworkPolicy
+      - isAPIVersion:
+          of: networking.k8s.io/v1
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-immich-server
+        documentIndex: 0
+      - equal:
+          path: spec.podSelector.matchLabels
+          value:
+            app.kubernetes.io/component: server
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/name: immich
+        documentIndex: 0
+      - equal:
+          path: spec.ingress
+          value:
+            - ports:
+                - port: 2283
+                  protocol: TCP
+        documentIndex: 0
+      - equal:
+          path: spec.egress[0].to[0]
+          value:
+            namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: kube-system
+            podSelector:
+              matchLabels:
+                k8s-app: kube-dns
+        documentIndex: 0
+      - equal:
+          path: spec.egress[1]
+          value:
+            to:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: media
+            ports:
+              - port: 5432
+                protocol: TCP
+        documentIndex: 0
+      - equal:
+          path: spec.egress[2].ports[0].port
+          value: 6379
+        documentIndex: 0
+      - equal:
+          path: spec.egress[3]
+          value:
+            to:
+              - podSelector:
+                  matchLabels:
+                    app.kubernetes.io/component: machine-learning
+                    app.kubernetes.io/instance: RELEASE-NAME
+                    app.kubernetes.io/name: immich
+            ports:
+              - port: 3003
+                protocol: TCP
+        documentIndex: 0
+      - equal:
+          path: spec.egress[4]
+          value:
+            ports:
+              - port: 443
+                protocol: TCP
+        documentIndex: 0
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-immich-machine-learning
+        documentIndex: 1
+      - equal:
+          path: spec.ingress[0].from[1].podSelector.matchLabels
+          value:
+            app.kubernetes.io/component: test
+            app.kubernetes.io/instance: RELEASE-NAME
+        documentIndex: 1
+      - lengthEqual:
+          path: spec.egress
+          count: 2
+        documentIndex: 1
+
+  - it: selects the PostgreSQL, Redis and DNS pods that the values name
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.type: default
+      networkPolicy.dns.nodeLocalAddresses: [169.254.20.10, fd00::a]
+      networkPolicy.postgres.namespace: database
+      networkPolicy.postgres.podSelector:
+        cnpg.io/cluster: immich-postgres
+      networkPolicy.redis.podSelector:
+        app: valkey
+      redis.port: 6380
+    documentIndex: 0
+    asserts:
+      - equal:
+          path: spec.egress[0].to
+          value:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: kube-system
+              podSelector:
+                matchLabels:
+                  k8s-app: kube-dns
+            - ipBlock:
+                cidr: 169.254.20.10/32
+            - ipBlock:
+                cidr: fd00::a/128
+      - equal:
+          path: spec.egress[1].to[0]
+          value:
+            namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: database
+            podSelector:
+              matchLabels:
+                cnpg.io/cluster: immich-postgres
+      - equal:
+          path: spec.egress[2]
+          value:
+            to:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: media
+                podSelector:
+                  matchLabels:
+                    app: valkey
+            ports:
+              - port: 6380
+                protocol: TCP
+
+  - it: uses the pod port of Redis when it differs from the Service port
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.redis.port: 6379
+      redis.port: 6380
+    documentIndex: 0
+    asserts:
+      - equal:
+          path: spec.egress[2].ports[0].port
+          value: 6379
+
+  - it: opens the metrics ports on the server
+    set:
+      networkPolicy.enabled: true
+      metrics.enabled: true
+    documentIndex: 0
+    asserts:
+      - equal:
+          path: spec.ingress[0].ports
+          value:
+            - port: 2283
+              protocol: TCP
+            - port: 8081
+              protocol: TCP
+            - port: 8082
+              protocol: TCP
+
+  - it: leaves out the any-address rule without egress ports
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.egressPorts: []
+    asserts:
+      - lengthEqual:
+          path: spec.egress
+          count: 4
+        documentIndex: 0
+      - lengthEqual:
+          path: spec.egress
+          count: 1
+        documentIndex: 1
+
+  - it: leaves out machine learning when it is turned off
+    set:
+      networkPolicy.enabled: true
+      machineLearning.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 1
+      - lengthEqual:
+          path: spec.egress
+          count: 4
+      - notContains:
+          path: spec.egress
+          content:
+            to:
+              - podSelector:
+                  matchLabels:
+                    app.kubernetes.io/component: machine-learning
+                    app.kubernetes.io/instance: RELEASE-NAME
+                    app.kubernetes.io/name: immich
+            ports:
+              - port: 3003
+                protocol: TCP
+
+  - it: picks Cilium when the cluster serves CiliumNetworkPolicy
+    capabilities:
+      apiVersions:
+        - cilium.io/v2/CiliumNetworkPolicy
+        - projectcalico.org/v3/NetworkPolicy
+    set:
+      networkPolicy.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 2
+      - isKind:
+          of: CiliumNetworkPolicy
+      - isAPIVersion:
+          of: cilium.io/v2
+
+  - it: picks Calico when the cluster serves its NetworkPolicy
+    capabilities:
+      apiVersions:
+        - projectcalico.org/v3/NetworkPolicy
+    set:
+      networkPolicy.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 2
+      - isKind:
+          of: NetworkPolicy
+      - isAPIVersion:
+          of: projectcalico.org/v3
+
+  - it: keeps an explicit type over the cluster's APIs
+    capabilities:
+      apiVersions:
+        - cilium.io/v2/CiliumNetworkPolicy
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.type: default
+    asserts:
+      - isAPIVersion:
+          of: networking.k8s.io/v1
+
+  - it: renders the Cilium rules
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.type: cilium
+      networkPolicy.dns.nodeLocalAddresses: [169.254.20.10]
+      networkPolicy.postgres.namespace: database
+      networkPolicy.postgres.podSelector:
+        cnpg.io/cluster: immich-postgres
+    asserts:
+      - equal:
+          path: spec.endpointSelector.matchLabels["app.kubernetes.io/component"]
+          value: server
+        documentIndex: 0
+      - equal:
+          path: spec.ingress
+          value:
+            - fromEntities: [all]
+              toPorts:
+                - ports:
+                    - port: "2283"
+                      protocol: TCP
+        documentIndex: 0
+      - equal:
+          path: spec.egress[0].toEndpoints[0].matchLabels
+          value:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+        documentIndex: 0
+      - equal:
+          path: spec.egress[1].toEntities
+          value: [host]
+        documentIndex: 0
+      - equal:
+          path: spec.egress[2]
+          value:
+            toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: database
+                  cnpg.io/cluster: immich-postgres
+            toPorts:
+              - ports:
+                  - port: "5432"
+                    protocol: TCP
+        documentIndex: 0
+      - equal:
+          path: spec.egress[5]
+          value:
+            toEntities: [all]
+            toPorts:
+              - ports:
+                  - port: "443"
+                    protocol: TCP
+        documentIndex: 0
+      - equal:
+          path: spec.ingress[0].fromEndpoints[1].matchLabels
+          value:
+            app.kubernetes.io/component: test
+            app.kubernetes.io/instance: RELEASE-NAME
+        documentIndex: 1
+
+  - it: renders the Calico rules
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.type: calico
+      networkPolicy.dns.nodeLocalAddresses: [169.254.20.10]
+      networkPolicy.redis.podSelector:
+        app: valkey
+    asserts:
+      - equal:
+          path: spec.selector
+          value: projectcalico.org/orchestrator == 'k8s' && app.kubernetes.io/component == 'server' && app.kubernetes.io/instance == 'RELEASE-NAME' && app.kubernetes.io/name == 'immich'
+        documentIndex: 0
+      - equal:
+          path: spec.types
+          value: [Ingress, Egress]
+        documentIndex: 0
+      - equal:
+          path: spec.egress[0]
+          value:
+            action: Allow
+            protocol: UDP
+            destination:
+              namespaceSelector: kubernetes.io/metadata.name == 'kube-system'
+              selector: projectcalico.org/orchestrator == 'k8s' && k8s-app == 'kube-dns'
+              ports: [53]
+        documentIndex: 0
+      - equal:
+          path: spec.egress[1].destination.nets
+          value: [169.254.20.10/32]
+        documentIndex: 0
+      - equal:
+          path: spec.egress[4].destination
+          value:
+            namespaceSelector: kubernetes.io/metadata.name == 'media'
+            selector: projectcalico.org/orchestrator == 'k8s'
+            ports: [5432]
+        documentIndex: 0
+      - equal:
+          path: spec.egress[5].destination.selector
+          value: projectcalico.org/orchestrator == 'k8s' && app == 'valkey'
+        documentIndex: 0
+      - equal:
+          path: spec.ingress[1].source.selector
+          value: projectcalico.org/orchestrator == 'k8s' && app.kubernetes.io/component == 'test' && app.kubernetes.io/instance == 'RELEASE-NAME'
+        documentIndex: 1
+
+  - it: adds the extra egress rules as a standard NetworkPolicy in every flavor
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.type: calico
+      networkPolicy.extraEgress:
+        - to:
+            - ipBlock:
+                cidr: 192.168.1.10/32
+          ports:
+            - port: 587
+              protocol: TCP
+    documentIndex: 2
+    asserts:
+      - isAPIVersion:
+          of: networking.k8s.io/v1
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-immich-extra-egress
+      - equal:
+          path: spec.podSelector.matchLabels
+          value:
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/name: immich
+      - equal:
+          path: spec.policyTypes
+          value: [Egress]
+      - equal:
+          path: spec.egress[0].ports[0].port
+          value: 587
+
+  - it: refuses more egress ports than a Cilium rule allows
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.egressPorts: [8000, 8001, 8002, 8003, 8004, 8005, 8006, 8007, 8008, 8009, 8010, 8011, 8012, 8013, 8014, 8015, 8016, 8017, 8018, 8019, 8020, 8021, 8022, 8023, 8024, 8025, 8026, 8027, 8028, 8029, 8030, 8031, 8032, 8033, 8034, 8035, 8036, 8037, 8038, 8039, 8040]
+    asserts:
+      - failedTemplate:
+          errorPattern: "maxItems: got 41, want 40"
+
+  - it: refuses an unknown type
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.type: antrea
+    asserts:
+      - failedTemplate:
+          errorPattern: value must be one of

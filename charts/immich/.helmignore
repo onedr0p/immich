@@ -1,0 +1,7 @@
+.DS_Store
+*.tgz
+/ci/
+/scripts/
+/tests/
+/mise.toml
+/README.md.gotmpl

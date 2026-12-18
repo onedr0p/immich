@@ -1,0 +1,39 @@
+[tools]
+helm = "4.3.3"
+helm-docs = "1.16.1"
+"aqua:dadav/helm-schema" = "0.25.0"
+kind = "0.33.0"
+kubectl = "1.38.0"
+yq = "4.55.1"
+cosign = "3.1.6"
+
+[env]
+# renovate: datasource=github-releases depName=helm-unittest/helm-unittest
+HELM_UNITTEST_VERSION = "v1.3.0"
+
+[tasks.generate]
+run = [
+  "helm-docs --chart-search-root=. --log-level=warn",
+  "helm-schema --chart-search-root . --skip-auto-generation required,default --append-newline --log-level warning",
+]
+
+[tasks.generate-check]
+run = [
+  { task = ":generate" },
+  "git diff --exit-code README.md values.schema.json",
+]
+
+[tasks.lint]
+run = "helm lint . --strict --values ci/lint-values.yaml"
+
+[tasks.unittest-install]
+run = "helm plugin install https://github.com/helm-unittest/helm-unittest --version \"$HELM_UNITTEST_VERSION\" --verify=false"
+
+[tasks.unittest]
+run = "helm unittest ."
+
+[tasks.template]
+run = "helm template immich . --values ci/lint-values.yaml"
+
+[tasks.smoke]
+run = "scripts/smoke.sh"

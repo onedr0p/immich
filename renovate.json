@@ -51,6 +51,20 @@
       "matchManagers": ["cargo"],
       "matchPackageNames": ["napi", "napi-derive", "napi-build"],
       "groupName": "napi"
+    },
+    {
+      "matchFileNames": ["charts/**"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "helm-chart"
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^charts/immich/mise\\.toml$/", "/^charts/immich/scripts/.+\\.sh$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n[A-Z_]+ ?= ?\"?(?<currentValue>[^@\"\\s]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?\"?"
+      ]
     }
   ],
   "ignorePaths": [
@@ -59,6 +73,7 @@
   ],
   "ignoreDeps": [
     "http",
-    "intl"
+    "intl",
+    "mirror.gcr.io/curlimages/curl"
   ]
 }

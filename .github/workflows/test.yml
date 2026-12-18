@@ -83,6 +83,10 @@ jobs:
               - 'machine-learning/**'
               - 'mise.toml'
               - 'mise.lock'
+            chart:
+              - 'charts/immich/**'
+              - 'mise.toml'
+              - 'mise.lock'
             .github:
               - '.github/**'
           force-filters: |
@@ -185,6 +189,75 @@ jobs:
 
       - name: Run unit tests
         run: pnpm --filter @immich/scripts test
+
+  chart-tests:
+    name: Test & Lint Helm Chart
+    needs: pre-job
+    if: ${{ fromJSON(needs.pre-job.outputs.should_run).chart == true }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - id: token
+        uses: immich-app/devtools/actions/create-workflow-token@f57efd0cf8c0f7724404c0039ed70ba5a4e089a6 # create-workflow-token-action-v3.1.1
+        with:
+          client-id: ${{ secrets.PUSH_O_MATIC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PUSH_O_MATIC_APP_KEY }}
+          permission-contents: read
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          token: ${{ steps.token.outputs.token }}
+
+      - name: Setup Mise
+        uses: immich-app/devtools/actions/use-mise@e92a4508ccceb1df90266909c3d6a11346af1ca3 # use-mise-action-v3.2.5
+        with:
+          github_token: ${{ steps.token.outputs.token }}
+          working_directory: ./charts/immich
+
+      - name: Install helm-unittest
+        run: mise //charts/immich:unittest-install
+
+      - name: Check generated files
+        run: mise //charts/immich:generate-check
+
+      - name: Lint
+        run: mise //charts/immich:lint
+
+      - name: Run unit tests
+        run: mise //charts/immich:unittest
+
+  chart-smoke-test:
+    name: Smoke Test Helm Chart
+    needs: pre-job
+    if: ${{ fromJSON(needs.pre-job.outputs.should_run).chart == true }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - id: token
+        uses: immich-app/devtools/actions/create-workflow-token@f57efd0cf8c0f7724404c0039ed70ba5a4e089a6 # create-workflow-token-action-v3.1.1
+        with:
+          client-id: ${{ secrets.PUSH_O_MATIC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PUSH_O_MATIC_APP_KEY }}
+          permission-contents: read
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          token: ${{ steps.token.outputs.token }}
+
+      - name: Setup Mise
+        uses: immich-app/devtools/actions/use-mise@e92a4508ccceb1df90266909c3d6a11346af1ca3 # use-mise-action-v3.2.5
+        with:
+          github_token: ${{ steps.token.outputs.token }}
+          working_directory: ./charts/immich
+
+      - name: Run smoke test
+        run: mise //charts/immich:smoke
 
   server-unit-tests:
     name: Test & Lint Server

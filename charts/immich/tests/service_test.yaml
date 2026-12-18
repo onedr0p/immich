@@ -1,0 +1,93 @@
+suite: service
+templates:
+  - service.tpl
+values:
+  - ../ci/lint-values.yaml
+tests:
+  - it: renders the server and machine learning Services
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-immich-server
+        documentIndex: 0
+      - equal:
+          path: spec.ports[0].port
+          value: 2283
+        documentIndex: 0
+      - equal:
+          path: spec.selector["app.kubernetes.io/component"]
+          value: server
+        documentIndex: 0
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-immich-machine-learning
+        documentIndex: 1
+      - equal:
+          path: spec.ports[0].port
+          value: 3003
+        documentIndex: 1
+      - equal:
+          path: spec.selector["app.kubernetes.io/component"]
+          value: machine-learning
+        documentIndex: 1
+
+  - it: renders the metrics Service
+    set:
+      metrics.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 3
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-immich-server-metrics
+        documentIndex: 1
+      - equal:
+          path: metadata.labels["app.kubernetes.io/component"]
+          value: metrics
+        documentIndex: 1
+      - equal:
+          path: spec.selector["app.kubernetes.io/component"]
+          value: server
+        documentIndex: 1
+
+  - it: leaves out the machine learning Service when disabled
+    set:
+      machineLearning.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: sets the server Service type and annotations
+    set:
+      server.service.type: LoadBalancer
+      server.service.annotations:
+        example.com/ip: 192.0.2.10
+    asserts:
+      - equal:
+          path: spec.type
+          value: LoadBalancer
+        documentIndex: 0
+      - equal:
+          path: metadata.annotations["example.com/ip"]
+          value: 192.0.2.10
+        documentIndex: 0
+
+  - it: keeps names unique and short with a long fullnameOverride
+    set:
+      fullnameOverride: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      metrics.enabled: true
+    asserts:
+      - equal:
+          path: metadata.name
+          value: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-server
+        documentIndex: 0
+      - equal:
+          path: metadata.name
+          value: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-server-metrics
+        documentIndex: 1
+      - equal:
+          path: metadata.name
+          value: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-machine-learning
+        documentIndex: 2

@@ -1,0 +1,1017 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "properties": {
+    "config": {
+      "additionalProperties": true,
+      "description": "Immich settings, with the same structure as the config file. Rendered into a ConfigMap as it is, without templating. Passwords and keys are refused: set them as `IMMICH_CONFIG_*` variables in `server.env` instead.",
+      "required": [],
+      "title": "config",
+      "type": "object"
+    },
+    "database": {
+      "additionalProperties": false,
+      "properties": {
+        "existingSecret": {
+          "description": "Required. Secret holding the PostgreSQL connection URL. A CloudNativePG cluster's `\u003ccluster\u003e-app` Secret works as it is.",
+          "title": "existingSecret",
+          "type": "string"
+        },
+        "key": {
+          "description": "Key of the connection URL in that Secret.",
+          "title": "key",
+          "type": "string"
+        }
+      },
+      "required": [],
+      "title": "database",
+      "type": "object"
+    },
+    "existingConfigMap": {
+      "description": "Existing ConfigMap with a `config.yaml` key, used as the config file instead of `config`.",
+      "title": "existingConfigMap",
+      "type": "string"
+    },
+    "fullnameOverride": {
+      "description": "Replaces the full resource name prefix.",
+      "title": "fullnameOverride",
+      "type": "string"
+    },
+    "global": {
+      "description": "Global values are values that can be accessed from any chart or subchart by exactly the same name.",
+      "required": [],
+      "title": "global",
+      "type": "object"
+    },
+    "httpRoute": {
+      "additionalProperties": false,
+      "properties": {
+        "annotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "HTTPRoute annotations.",
+          "required": [],
+          "title": "annotations",
+          "type": "object"
+        },
+        "enabled": {
+          "description": "Expose the server through a Gateway API HTTPRoute.",
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "hostnames": {
+          "description": "Hostnames the route matches.",
+          "items": {
+            "type": "string"
+          },
+          "title": "hostnames",
+          "type": "array"
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "HTTPRoute labels.",
+          "required": [],
+          "title": "labels",
+          "type": "object"
+        },
+        "parentRefs": {
+          "description": "Gateways and listeners the route attaches to.",
+          "items": {
+            "required": [],
+            "type": "object"
+          },
+          "title": "parentRefs",
+          "type": "array"
+        },
+        "timeouts": {
+          "additionalProperties": false,
+          "description": "Timeouts of the route rule, for example `request: 600s` for large uploads.",
+          "properties": {
+            "backendRequest": {
+              "type": "string"
+            },
+            "request": {
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "timeouts",
+          "type": "object"
+        }
+      },
+      "required": [],
+      "title": "httpRoute",
+      "type": "object"
+    },
+    "imagePullSecrets": {
+      "description": "Secrets for pulling images from a private registry.",
+      "items": {
+        "required": [],
+        "type": "object"
+      },
+      "title": "imagePullSecrets",
+      "type": "array"
+    },
+    "ingress": {
+      "additionalProperties": false,
+      "properties": {
+        "annotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Ingress annotations.",
+          "required": [],
+          "title": "annotations",
+          "type": "object"
+        },
+        "className": {
+          "description": "IngressClass name.",
+          "title": "className",
+          "type": "string"
+        },
+        "enabled": {
+          "description": "Expose the server through an Ingress.",
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "hosts": {
+          "description": "Ingress hosts and their paths.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "host": {
+                "type": "string"
+              },
+              "paths": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "pathType": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [],
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "required": [],
+            "type": "object"
+          },
+          "title": "hosts",
+          "type": "array"
+        },
+        "tls": {
+          "description": "Ingress TLS configuration.",
+          "items": {
+            "required": [],
+            "type": "object"
+          },
+          "title": "tls",
+          "type": "array"
+        }
+      },
+      "required": [],
+      "title": "ingress",
+      "type": "object"
+    },
+    "machineLearning": {
+      "additionalProperties": false,
+      "properties": {
+        "affinity": {
+          "additionalProperties": true,
+          "description": "Affinity.",
+          "required": [],
+          "title": "affinity",
+          "type": "object"
+        },
+        "annotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Deployment annotations, for example `reloader.stakater.com/auto: \"true\"` to restart the pods when a Secret they read changes.",
+          "required": [],
+          "title": "annotations",
+          "type": "object"
+        },
+        "enabled": {
+          "description": "Run the machine learning service. When disabled, set `config.machineLearning` to point to another instance or to turn machine learning off.",
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "env": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "value": {
+                    "type": "string"
+                  },
+                  "valueFrom": {
+                    "type": "object"
+                  }
+                },
+                "type": "object"
+              }
+            ]
+          },
+          "description": "Environment variables of the machine learning container, keyed by name. A value is a string, or a map with `value` or `valueFrom`.",
+          "required": [],
+          "title": "env",
+          "type": "object"
+        },
+        "envFrom": {
+          "description": "Secrets and ConfigMaps loaded as environment variables.",
+          "items": {
+            "required": [],
+            "type": "object"
+          },
+          "title": "envFrom",
+          "type": "array"
+        },
+        "image": {
+          "additionalProperties": false,
+          "properties": {
+            "digest": {
+              "description": "Image digest. Used only with the default tag and no variant. The release pipeline fills it in.",
+              "title": "digest",
+              "type": "string"
+            },
+            "pullPolicy": {
+              "description": "Image pull policy.",
+              "title": "pullPolicy",
+              "type": "string"
+            },
+            "repository": {
+              "description": "Machine learning image repository.",
+              "title": "repository",
+              "type": "string"
+            },
+            "tag": {
+              "description": "Image tag. Empty uses the chart's appVersion.",
+              "title": "tag",
+              "type": "string"
+            },
+            "variant": {
+              "description": "Hardware acceleration variant, appended to the tag.",
+              "enum": [
+                "",
+                "armnn",
+                "cuda",
+                "openvino",
+                "rknn",
+                "rocm"
+              ],
+              "required": [],
+              "title": "variant"
+            }
+          },
+          "required": [],
+          "title": "image",
+          "type": "object"
+        },
+        "initContainers": {
+          "description": "Init containers of the machine learning pod. An init container with `restartPolicy: Always` runs as a sidecar.",
+          "items": {
+            "required": [],
+            "type": "object"
+          },
+          "title": "initContainers",
+          "type": "array"
+        },
+        "livenessProbe": {
+          "additionalProperties": true,
+          "description": "Liveness probe.",
+          "required": [],
+          "title": "livenessProbe",
+          "type": "object"
+        },
+        "nodeSelector": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Node selector.",
+          "required": [],
+          "title": "nodeSelector",
+          "type": "object"
+        },
+        "persistence": {
+          "additionalProperties": false,
+          "properties": {
+            "cache": {
+              "additionalProperties": false,
+              "properties": {
+                "existingClaim": {
+                  "description": "Existing PersistentVolumeClaim mounted at `/cache`, which holds downloaded models. Empty uses an emptyDir, so models download again after every restart.",
+                  "title": "existingClaim",
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "title": "cache",
+              "type": "object"
+            }
+          },
+          "required": [],
+          "title": "persistence",
+          "type": "object"
+        },
+        "podAnnotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Pod annotations.",
+          "required": [],
+          "title": "podAnnotations",
+          "type": "object"
+        },
+        "podLabels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Pod labels.",
+          "required": [],
+          "title": "podLabels",
+          "type": "object"
+        },
+        "podSecurityContext": {
+          "additionalProperties": true,
+          "description": "Pod security context. Machine learning runs as user and group 1000.",
+          "required": [],
+          "title": "podSecurityContext",
+          "type": "object"
+        },
+        "priorityClassName": {
+          "description": "PriorityClass of the pod.",
+          "title": "priorityClassName",
+          "type": "string"
+        },
+        "readinessProbe": {
+          "additionalProperties": true,
+          "description": "Readiness probe.",
+          "required": [],
+          "title": "readinessProbe",
+          "type": "object"
+        },
+        "replicas": {
+          "description": "Number of machine learning pods. Each one loads its own models. See [Machine learning](#machine-learning).",
+          "minimum": 0,
+          "title": "replicas",
+          "type": "integer"
+        },
+        "resourceClaims": {
+          "description": "Dynamic resource allocation claims of the pod, such as a GPU. Reference them in `resources.claims`.",
+          "items": {
+            "required": [],
+            "type": "object"
+          },
+          "title": "resourceClaims",
+          "type": "array"
+        },
+        "resources": {
+          "additionalProperties": true,
+          "description": "Resource requests and limits, for example a GPU.",
+          "required": [],
+          "title": "resources",
+          "type": "object"
+        },
+        "runtimeClassName": {
+          "description": "RuntimeClass of the pod, for example `nvidia`.",
+          "title": "runtimeClassName",
+          "type": "string"
+        },
+        "securityContext": {
+          "additionalProperties": true,
+          "description": "Container security context.",
+          "required": [],
+          "title": "securityContext",
+          "type": "object"
+        },
+        "service": {
+          "additionalProperties": false,
+          "properties": {
+            "port": {
+              "description": "Service port.",
+              "title": "port",
+              "type": "integer"
+            }
+          },
+          "required": [],
+          "title": "service",
+          "type": "object"
+        },
+        "startupProbe": {
+          "additionalProperties": true,
+          "description": "Startup probe. With preloaded models, machine learning downloads and loads them before it listens, so it allows 30 minutes.",
+          "required": [],
+          "title": "startupProbe",
+          "type": "object"
+        },
+        "strategy": {
+          "additionalProperties": true,
+          "description": "Deployment update strategy.",
+          "required": [],
+          "title": "strategy",
+          "type": "object"
+        },
+        "tolerations": {
+          "description": "Tolerations.",
+          "items": {
+            "required": [],
+            "type": "object"
+          },
+          "title": "tolerations",
+          "type": "array"
+        },
+        "topologySpreadConstraints": {
+          "description": "Topology spread constraints. Select the pods with the `app.kubernetes.io/instance` and `app.kubernetes.io/component` labels.",
+          "items": {
+            "required": [],
+            "type": "object"
+          },
+          "title": "topologySpreadConstraints",
+          "type": "array"
+        },
+        "volumeMounts": {
+          "description": "Additional volume mounts of the machine learning container.",
+          "items": {
+            "required": [],
+            "type": "object"
+          },
+          "title": "volumeMounts",
+          "type": "array"
+        },
+        "volumes": {
+          "description": "Additional volumes.",
+          "items": {
+            "required": [],
+            "type": "object"
+          },
+          "title": "volumes",
+          "type": "array"
+        }
+      },
+      "required": [],
+      "title": "machineLearning",
+      "type": "object"
+    },
+    "metrics": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "description": "Expose the server's Prometheus metrics on ports 8081 (api) and 8082 (microservices) through a metrics Service.",
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "serviceMonitor": {
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Create a Prometheus Operator ServiceMonitor for the metrics Service. Requires `metrics.enabled`.",
+              "title": "enabled",
+              "type": "boolean"
+            },
+            "interval": {
+              "description": "Scrape interval.",
+              "title": "interval",
+              "type": "string"
+            },
+            "labels": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "ServiceMonitor labels.",
+              "required": [],
+              "title": "labels",
+              "type": "object"
+            },
+            "scrapeTimeout": {
+              "description": "Scrape timeout.",
+              "title": "scrapeTimeout",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "serviceMonitor",
+          "type": "object"
+        }
+      },
+      "required": [],
+      "title": "metrics",
+      "type": "object"
+    },
+    "nameOverride": {
+      "description": "Replaces the chart name in resource names.",
+      "title": "nameOverride",
+      "type": "string"
+    },
+    "networkPolicy": {
+      "additionalProperties": false,
+      "properties": {
+        "dns": {
+          "additionalProperties": false,
+          "properties": {
+            "namespace": {
+              "description": "Namespace of the cluster's DNS pods.",
+              "title": "namespace",
+              "type": "string"
+            },
+            "nodeLocalAddresses": {
+              "description": "Addresses of a NodeLocal DNSCache, such as `169.254.20.10`. The Cilium flavor allows DNS to the node itself instead, because Cilium gives the node's addresses the host identity.",
+              "items": {
+                "pattern": "^[0-9A-Fa-f.:]+$",
+                "type": "string"
+              },
+              "title": "nodeLocalAddresses",
+              "type": "array"
+            },
+            "podSelector": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Labels of the cluster's DNS pods. Empty means `k8s-app: kube-dns`.",
+              "required": [],
+              "title": "podSelector",
+              "type": "object"
+            }
+          },
+          "required": [],
+          "title": "dns",
+          "type": "object"
+        },
+        "egressPorts": {
+          "description": "TCP ports that the server and machine learning pods can reach at any address. Port 443 covers model downloads, the version check, OAuth and webhooks. CiliumNetworkPolicy allows at most 40 ports in a rule.",
+          "items": {
+            "maximum": 65535,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxItems": 40,
+          "title": "egressPorts",
+          "type": "array"
+        },
+        "enabled": {
+          "description": "Create NetworkPolicies for the server and machine learning pods. The server accepts its ports from any peer. Machine learning accepts only the server and the `helm test` pod. Both reach the cluster's DNS, the ports in `egressPorts` and what `extraEgress` adds. The server also reaches PostgreSQL, Redis and machine learning.",
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "extraEgress": {
+          "description": "More egress rules for the server and machine learning pods, in the `egress` format of a networking.k8s.io/v1 NetworkPolicy. They render as a NetworkPolicy of their own in every flavor, because Cilium and Calico allow what any policy that selects a pod allows.",
+          "items": {
+            "required": [],
+            "type": "object"
+          },
+          "title": "extraEgress",
+          "type": "array"
+        },
+        "postgres": {
+          "additionalProperties": false,
+          "properties": {
+            "namespace": {
+              "description": "Namespace of the PostgreSQL pods. Empty means the release namespace.",
+              "title": "namespace",
+              "type": "string"
+            },
+            "podSelector": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Labels of the PostgreSQL pods, such as `cnpg.io/cluster: immich-postgres`. CloudNativePG also gives that label to the pods of a Pooler. Empty selects every pod in `namespace`.",
+              "required": [],
+              "title": "podSelector",
+              "type": "object"
+            },
+            "port": {
+              "description": "Port of the PostgreSQL pods.",
+              "title": "port",
+              "type": "integer"
+            }
+          },
+          "required": [],
+          "title": "postgres",
+          "type": "object"
+        },
+        "redis": {
+          "additionalProperties": false,
+          "properties": {
+            "namespace": {
+              "description": "Namespace of the Redis-compatible pods. Empty means the release namespace.",
+              "title": "namespace",
+              "type": "string"
+            },
+            "podSelector": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Labels of the Redis-compatible pods, such as `app: valkey`. Empty selects every pod in `namespace`.",
+              "required": [],
+              "title": "podSelector",
+              "type": "object"
+            },
+            "port": {
+              "description": "(int) Port of the Redis-compatible pods. Empty means `redis.port`. Set it if the Service maps `redis.port` to another pod port, because policies match the pod port.",
+              "maximum": 65535,
+              "minimum": 1,
+              "required": [],
+              "title": "port",
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [],
+          "title": "redis",
+          "type": "object"
+        },
+        "type": {
+          "description": "Policy flavor: `default` (networking.k8s.io/v1 NetworkPolicy), `cilium` (cilium.io/v2 CiliumNetworkPolicy), `calico` (projectcalico.org/v3 NetworkPolicy) or `auto`. `auto` is `cilium` when the cluster serves CiliumNetworkPolicy, `calico` when it serves Calico's NetworkPolicy, and `default` otherwise. `helm template` without `--api-versions` renders `default`.",
+          "enum": [
+            "auto",
+            "default",
+            "cilium",
+            "calico"
+          ],
+          "required": [],
+          "title": "type"
+        }
+      },
+      "required": [],
+      "title": "networkPolicy",
+      "type": "object"
+    },
+    "redis": {
+      "additionalProperties": false,
+      "properties": {
+        "existingSecret": {
+          "description": "Secret holding the password. Empty connects without a password.",
+          "title": "existingSecret",
+          "type": "string"
+        },
+        "host": {
+          "description": "Required. Hostname of the Redis-compatible server.",
+          "title": "host",
+          "type": "string"
+        },
+        "key": {
+          "description": "Key of the password in that Secret.",
+          "title": "key",
+          "type": "string"
+        },
+        "port": {
+          "description": "Port of the Redis-compatible server.",
+          "title": "port",
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "title": "redis",
+      "type": "object"
+    },
+    "server": {
+      "additionalProperties": false,
+      "properties": {
+        "affinity": {
+          "additionalProperties": true,
+          "description": "Affinity.",
+          "required": [],
+          "title": "affinity",
+          "type": "object"
+        },
+        "annotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Deployment annotations, for example `reloader.stakater.com/auto: \"true\"` to restart the pods when a Secret they read changes.",
+          "required": [],
+          "title": "annotations",
+          "type": "object"
+        },
+        "env": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "value": {
+                    "type": "string"
+                  },
+                  "valueFrom": {
+                    "type": "object"
+                  }
+                },
+                "type": "object"
+              }
+            ]
+          },
+          "description": "Environment variables of the server container, keyed by name. A value is a string, or a map with `value` or `valueFrom`. The variables that the chart sets are refused.",
+          "required": [],
+          "title": "env",
+          "type": "object"
+        },
+        "envFrom": {
+          "description": "Secrets and ConfigMaps loaded as environment variables.",
+          "items": {
+            "required": [],
+            "type": "object"
+          },
+          "title": "envFrom",
+          "type": "array"
+        },
+        "image": {
+          "additionalProperties": false,
+          "properties": {
+            "digest": {
+              "description": "Image digest. Used only with the default tag. The release pipeline fills it in.",
+              "title": "digest",
+              "type": "string"
+            },
+            "pullPolicy": {
+              "description": "Image pull policy.",
+              "title": "pullPolicy",
+              "type": "string"
+            },
+            "repository": {
+              "description": "Server image repository.",
+              "title": "repository",
+              "type": "string"
+            },
+            "tag": {
+              "description": "Image tag. Empty uses the chart's appVersion.",
+              "title": "tag",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "image",
+          "type": "object"
+        },
+        "initContainers": {
+          "description": "Init containers of the server pod. An init container with `restartPolicy: Always` runs as a sidecar.",
+          "items": {
+            "required": [],
+            "type": "object"
+          },
+          "title": "initContainers",
+          "type": "array"
+        },
+        "livenessProbe": {
+          "additionalProperties": true,
+          "description": "Liveness probe.",
+          "required": [],
+          "title": "livenessProbe",
+          "type": "object"
+        },
+        "nodeSelector": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Node selector.",
+          "required": [],
+          "title": "nodeSelector",
+          "type": "object"
+        },
+        "persistence": {
+          "additionalProperties": false,
+          "properties": {
+            "cache": {
+              "additionalProperties": false,
+              "properties": {
+                "existingClaim": {
+                  "description": "Existing PersistentVolumeClaim mounted at `/cache`, which holds downloaded data that must persist. Empty uses an emptyDir.",
+                  "title": "existingClaim",
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "title": "cache",
+              "type": "object"
+            },
+            "data": {
+              "additionalProperties": false,
+              "properties": {
+                "existingClaim": {
+                  "description": "Required. Existing PersistentVolumeClaim mounted at `/data`, which holds uploads, thumbnails, encoded videos and backups.",
+                  "title": "existingClaim",
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "title": "data",
+              "type": "object"
+            }
+          },
+          "required": [],
+          "title": "persistence",
+          "type": "object"
+        },
+        "podAnnotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Pod annotations.",
+          "required": [],
+          "title": "podAnnotations",
+          "type": "object"
+        },
+        "podLabels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Pod labels.",
+          "required": [],
+          "title": "podLabels",
+          "type": "object"
+        },
+        "podSecurityContext": {
+          "additionalProperties": true,
+          "description": "Pod security context. The server runs as user and group 1000.",
+          "required": [],
+          "title": "podSecurityContext",
+          "type": "object"
+        },
+        "priorityClassName": {
+          "description": "PriorityClass of the pod.",
+          "title": "priorityClassName",
+          "type": "string"
+        },
+        "readinessProbe": {
+          "additionalProperties": true,
+          "description": "Readiness probe.",
+          "required": [],
+          "title": "readinessProbe",
+          "type": "object"
+        },
+        "replicas": {
+          "description": "Number of server pods. More than one needs a ReadWriteMany library claim. See [Storage](#storage).",
+          "minimum": 0,
+          "title": "replicas",
+          "type": "integer"
+        },
+        "resourceClaims": {
+          "description": "Dynamic resource allocation claims of the pod, such as a GPU. Reference them in `resources.claims`.",
+          "items": {
+            "required": [],
+            "type": "object"
+          },
+          "title": "resourceClaims",
+          "type": "array"
+        },
+        "resources": {
+          "additionalProperties": true,
+          "description": "Resource requests and limits.",
+          "required": [],
+          "title": "resources",
+          "type": "object"
+        },
+        "runtimeClassName": {
+          "description": "RuntimeClass of the pod, for example `nvidia` for hardware transcoding.",
+          "title": "runtimeClassName",
+          "type": "string"
+        },
+        "securityContext": {
+          "additionalProperties": true,
+          "description": "Container security context.",
+          "required": [],
+          "title": "securityContext",
+          "type": "object"
+        },
+        "service": {
+          "additionalProperties": false,
+          "properties": {
+            "annotations": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Service annotations.",
+              "required": [],
+              "title": "annotations",
+              "type": "object"
+            },
+            "port": {
+              "description": "Service port.",
+              "title": "port",
+              "type": "integer"
+            },
+            "type": {
+              "description": "Service type.",
+              "title": "type",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "service",
+          "type": "object"
+        },
+        "startupProbe": {
+          "additionalProperties": true,
+          "description": "Startup probe. The server runs database migrations and vector reindexing before it listens, so it allows 60 minutes.",
+          "required": [],
+          "title": "startupProbe",
+          "type": "object"
+        },
+        "strategy": {
+          "additionalProperties": true,
+          "description": "Deployment update strategy. `Recreate` keeps two pods from mounting a ReadWriteOnce claim at the same time.",
+          "required": [],
+          "title": "strategy",
+          "type": "object"
+        },
+        "tolerations": {
+          "description": "Tolerations.",
+          "items": {
+            "required": [],
+            "type": "object"
+          },
+          "title": "tolerations",
+          "type": "array"
+        },
+        "topologySpreadConstraints": {
+          "description": "Topology spread constraints. Select the pods with the `app.kubernetes.io/instance` and `app.kubernetes.io/component` labels.",
+          "items": {
+            "required": [],
+            "type": "object"
+          },
+          "title": "topologySpreadConstraints",
+          "type": "array"
+        },
+        "volumeMounts": {
+          "description": "Additional volume mounts of the server container.",
+          "items": {
+            "required": [],
+            "type": "object"
+          },
+          "title": "volumeMounts",
+          "type": "array"
+        },
+        "volumes": {
+          "description": "Additional volumes.",
+          "items": {
+            "required": [],
+            "type": "object"
+          },
+          "title": "volumes",
+          "type": "array"
+        }
+      },
+      "required": [],
+      "title": "server",
+      "type": "object"
+    },
+    "tests": {
+      "additionalProperties": false,
+      "properties": {
+        "image": {
+          "additionalProperties": false,
+          "properties": {
+            "pullPolicy": {
+              "description": "Pull policy of the `helm test` image.",
+              "title": "pullPolicy",
+              "type": "string"
+            },
+            "repository": {
+              "description": "Image of the `helm test` pod.",
+              "title": "repository",
+              "type": "string"
+            },
+            "tag": {
+              "description": "Tag of the `helm test` image.",
+              "title": "tag",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "image",
+          "type": "object"
+        }
+      },
+      "required": [],
+      "title": "tests",
+      "type": "object"
+    }
+  },
+  "required": [],
+  "type": "object"
+}

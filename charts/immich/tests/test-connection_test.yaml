@@ -1,0 +1,38 @@
+suite: test connection
+templates:
+  - tests/test-connection.tpl
+values:
+  - ../ci/lint-values.yaml
+tests:
+  - it: pings the server and machine learning
+    asserts:
+      - isKind:
+          of: Pod
+      - equal:
+          path: metadata.annotations["helm.sh/hook"]
+          value: test
+      - notExists:
+          path: metadata.labels["app.kubernetes.io/name"]
+      - equal:
+          path: spec.containers[0].args[6]
+          value: http://RELEASE-NAME-immich-server:2283/api/server/ping
+      - equal:
+          path: spec.containers[1].args[6]
+          value: http://RELEASE-NAME-immich-machine-learning:3003/ping
+
+  - it: pings only the server when machine learning is disabled
+    set:
+      machineLearning.enabled: false
+    asserts:
+      - lengthEqual:
+          path: spec.containers
+          count: 1
+
+  - it: uses the image pull secrets
+    set:
+      imagePullSecrets:
+        - name: registry
+    asserts:
+      - equal:
+          path: spec.imagePullSecrets[0].name
+          value: registry
