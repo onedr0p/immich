@@ -2,10 +2,9 @@
 {{- if not .Values.monitoring.serviceMonitor.enabled -}}
 {{- fail "monitoring.prometheusRule.enabled requires monitoring.serviceMonitor.enabled" -}}
 {{- end -}}
-{{- $services := list (include "immich.componentName" (dict "context" . "suffix" "server-metrics")) -}}
-{{- if .Values.microservices.enabled -}}
-{{- $services = append $services (include "immich.componentName" (dict "context" . "suffix" "microservices-metrics")) -}}
-{{- end -}}
+{{- $apiService := include "immich.componentName" (dict "context" . "suffix" "server-metrics") -}}
+{{- $workerService := .Values.microservices.enabled | ternary (include "immich.componentName" (dict "context" . "suffix" "microservices-metrics")) $apiService -}}
+{{- $worker := printf "namespace=%q, job=%q" .Release.Namespace $workerService -}}
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
@@ -25,19 +24,19 @@ spec:
   groups:
     - name: immich.metrics
       rules:
-        {{- range $service := $services }}
+        {{- range $endpoint, $service := dict "api-metrics" $apiService "worker-metrics" $workerService }}
         - alert: ImmichMetricsMissing
-          expr: absent(up{namespace="{{ $.Release.Namespace }}", job="{{ $service }}"} == 1)
+          expr: absent(up{namespace="{{ $.Release.Namespace }}", job="{{ $service }}", endpoint="{{ $endpoint }}"} == 1)
           for: {{ $.Values.monitoring.prometheusRule.metricsMissingFor }}
           labels:
-            {{- include "immich.alertRuleLabels" (dict "context" $ "labels" (dict "severity" "critical" "namespace" $.Release.Namespace "job" $service)) | nindent 12 }}
+            {{- include "immich.alertRuleLabels" (dict "context" $ "labels" (dict "severity" "critical" "namespace" $.Release.Namespace "job" $service "endpoint" $endpoint)) | nindent 12 }}
           annotations:
             summary: >-
-              Immich in {{ $.Release.Namespace }} sends no metrics from {{ $service }}
+              Immich in {{ $.Release.Namespace }} sends no metrics from {{ $endpoint }} of {{ $service }}
             description: >-
-              Prometheus received no metrics from the {{ $service }} Service for {{ $.Values.monitoring.prometheusRule.metricsMissingFor }}.
-              The pod is down, or Prometheus cannot connect to its metrics port.
-              The other Immich alerts do not work without these metrics.
+              Prometheus received no metrics from the {{ $endpoint }} port of the {{ $service }} Service for {{ $.Values.monitoring.prometheusRule.metricsMissingFor }}.
+              The pod is down, or Prometheus cannot connect to the port.
+              The alerts for jobs and queues need the metrics from the worker-metrics port.
             {{- with $.Values.monitoring.prometheusRule.additionalRuleAnnotations }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -46,10 +45,10 @@ spec:
       rules:
         - alert: ImmichJobsFailing
           expr: >-
-            (sum by (namespace, job, name) (increase(label_replace({__name__=~"immich_jobs_.+_failed_total"}, "name", "$1", "__name__", "immich_jobs_(.+)_failed_total")[15m:1m]))
-            / sum by (namespace, job, name) (increase(label_replace(label_replace({__name__=~"immich_jobs_.+_(success|failed)_total"}, "result", "$1", "__name__", ".+_(success|failed)_total"), "name", "$1", "__name__", "immich_jobs_(.+)_(success|failed)_total")[15m:1m])) > 0.1)
+            (sum by (namespace, job, name) (increase(label_replace({__name__=~"immich_jobs_.+_failed_total", {{ $worker }}}, "name", "$1", "__name__", "immich_jobs_(.+)_failed_total")[15m:1m]))
+            / sum by (namespace, job, name) (increase(label_replace(label_replace({__name__=~"immich_jobs_.+_(success|failed)_total", {{ $worker }}}, "result", "$1", "__name__", ".+_(success|failed)_total"), "name", "$1", "__name__", "immich_jobs_(.+)_(success|failed)_total")[15m:1m])) > 0.1)
             and on (namespace, job, name)
-            (sum by (namespace, job, name) (increase(label_replace(label_replace({__name__=~"immich_jobs_.+_(success|failed)_total"}, "result", "$1", "__name__", ".+_(success|failed)_total"), "name", "$1", "__name__", "immich_jobs_(.+)_(success|failed)_total")[15m:1m])) >= 10)
+            (sum by (namespace, job, name) (increase(label_replace(label_replace({__name__=~"immich_jobs_.+_(success|failed)_total", {{ $worker }}}, "result", "$1", "__name__", ".+_(success|failed)_total"), "name", "$1", "__name__", "immich_jobs_(.+)_(success|failed)_total")[15m:1m])) >= 10)
           for: {{ .Values.monitoring.prometheusRule.jobsFailingFor }}
           labels:
             {{- include "immich.alertRuleLabels" (dict "context" $ "labels" (dict "severity" "warning")) | nindent 12 }}
@@ -65,9 +64,9 @@ spec:
             {{- end }}
         - alert: ImmichQueueStuck
           expr: >-
-            (sum by (namespace, job, queue) (label_replace({__name__=~"immich_queues_.+_active", __name__!~"immich_queues_(integrity_check|storage_template_migration)_active"}, "queue", "$1", "__name__", "immich_queues_(.+)_active")) > 0)
+            (sum by (namespace, job, queue) (label_replace({__name__=~"immich_queues_.+_active", __name__!~"immich_queues_(integrity_check|storage_template_migration)_active", {{ $worker }}}, "queue", "$1", "__name__", "immich_queues_(.+)_active")) > 0)
             unless on (namespace, job, queue)
-            (sum by (namespace, job, queue) (increase(label_replace({__name__=~"immich_queues_.+_completed_total"}, "queue", "$1", "__name__", "immich_queues_(.+)_completed_total")[5m:1m])) > 0)
+            (sum by (namespace, job, queue) (increase(label_replace({__name__=~"immich_queues_.+_completed_total", {{ $worker }}}, "queue", "$1", "__name__", "immich_queues_(.+)_completed_total")[5m:1m])) > 0)
           for: {{ .Values.monitoring.prometheusRule.queueStuckFor }}
           labels:
             {{- include "immich.alertRuleLabels" (dict "context" $ "labels" (dict "severity" "warning")) | nindent 12 }}

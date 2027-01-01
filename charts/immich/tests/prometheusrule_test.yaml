@@ -31,13 +31,16 @@ tests:
           value: immich.metrics
       - lengthEqual:
           path: spec.groups[0].rules
-          count: 1
+          count: 2
       - equal:
           path: spec.groups[0].rules[0].alert
           value: ImmichMetricsMissing
       - equal:
           path: spec.groups[0].rules[0].expr
-          value: absent(up{namespace="NAMESPACE", job="RELEASE-NAME-immich-server-metrics"} == 1)
+          value: absent(up{namespace="NAMESPACE", job="RELEASE-NAME-immich-server-metrics", endpoint="api-metrics"} == 1)
+      - equal:
+          path: spec.groups[0].rules[1].expr
+          value: absent(up{namespace="NAMESPACE", job="RELEASE-NAME-immich-server-metrics", endpoint="worker-metrics"} == 1)
       - equal:
           path: spec.groups[0].rules[0].for
           value: 10m
@@ -47,9 +50,19 @@ tests:
             severity: critical
             namespace: NAMESPACE
             job: RELEASE-NAME-immich-server-metrics
+            endpoint: api-metrics
       - equal:
           path: spec.groups[1].name
           value: immich.jobs
+      - matchRegex:
+          path: spec.groups[1].rules[0].expr
+          pattern: 'immich_jobs_\.\+_failed_total", namespace="NAMESPACE", job="RELEASE-NAME-immich-server-metrics"'
+      - matchRegex:
+          path: spec.groups[1].rules[1].expr
+          pattern: '_active", namespace="NAMESPACE", job="RELEASE-NAME-immich-server-metrics"'
+      - matchRegex:
+          path: spec.groups[1].rules[1].expr
+          pattern: '_completed_total", namespace="NAMESPACE", job="RELEASE-NAME-immich-server-metrics"'
       - equal:
           path: spec.groups[1].rules[0].alert
           value: ImmichJobsFailing
@@ -82,10 +95,19 @@ tests:
           count: 2
       - equal:
           path: spec.groups[0].rules[1].expr
-          value: absent(up{namespace="NAMESPACE", job="RELEASE-NAME-immich-microservices-metrics"} == 1)
+          value: absent(up{namespace="NAMESPACE", job="RELEASE-NAME-immich-microservices-metrics", endpoint="worker-metrics"} == 1)
       - equal:
           path: spec.groups[0].rules[1].labels.job
           value: RELEASE-NAME-immich-microservices-metrics
+      - matchRegex:
+          path: spec.groups[1].rules[0].expr
+          pattern: 'immich_jobs_\.\+_failed_total", namespace="NAMESPACE", job="RELEASE-NAME-immich-microservices-metrics"'
+      - matchRegex:
+          path: spec.groups[1].rules[1].expr
+          pattern: '_active", namespace="NAMESPACE", job="RELEASE-NAME-immich-microservices-metrics"'
+      - matchRegex:
+          path: spec.groups[1].rules[1].expr
+          pattern: '_completed_total", namespace="NAMESPACE", job="RELEASE-NAME-immich-microservices-metrics"'
 
   - it: puts the extra labels and annotations on every rule, with the labels of the rule winning
     set:
@@ -112,6 +134,7 @@ tests:
             severity: critical
             namespace: NAMESPACE
             job: RELEASE-NAME-immich-server-metrics
+            endpoint: api-metrics
             cluster: home
       - equal:
           path: spec.groups[1].rules[0].labels

@@ -397,7 +397,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(process_cpu_time_total{namespace=~\"$namespace\", job=~\"$job\", instance=~\"$instance\"}[$__rate_interval]))",
+          "expr": "sum(rate(process_cpu_time_total{namespace=~\"$namespace\", job=~\"$job\", instance=~\"$instance\"}[$__rate_interval]) and on (namespace, job, instance) target_info{service_name=\"immich\", namespace=~\"$namespace\", job=~\"$job\", instance=~\"$instance\"})",
           "legendFormat": "",
           "range": true,
           "instant": false,
@@ -460,7 +460,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(process_memory_usage{namespace=~\"$namespace\", job=~\"$job\", instance=~\"$instance\"})",
+          "expr": "sum(process_memory_usage{namespace=~\"$namespace\", job=~\"$job\", instance=~\"$instance\"} and on (namespace, job, instance) target_info{service_name=\"immich\", namespace=~\"$namespace\", job=~\"$job\", instance=~\"$instance\"})",
           "legendFormat": "",
           "range": true,
           "instant": false,
@@ -1260,7 +1260,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum by (job, instance) (rate(process_cpu_time_total{namespace=~\"$namespace\", job=~\"$job\", instance=~\"$instance\"}[$__rate_interval]))",
+          "expr": "sum by (job, instance) (rate(process_cpu_time_total{namespace=~\"$namespace\", job=~\"$job\", instance=~\"$instance\"}[$__rate_interval]) and on (namespace, job, instance) target_info{service_name=\"immich\", namespace=~\"$namespace\", job=~\"$job\", instance=~\"$instance\"})",
           "legendFormat": "{{job}} {{instance}}",
           "range": true,
           "instant": false,
@@ -1328,7 +1328,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum by (job, instance) (process_memory_usage{namespace=~\"$namespace\", job=~\"$job\", instance=~\"$instance\"})",
+          "expr": "sum by (job, instance) (process_memory_usage{namespace=~\"$namespace\", job=~\"$job\", instance=~\"$instance\"} and on (namespace, job, instance) target_info{service_name=\"immich\", namespace=~\"$namespace\", job=~\"$job\", instance=~\"$instance\"})",
           "legendFormat": "{{job}} {{instance}}",
           "range": true,
           "instant": false,
