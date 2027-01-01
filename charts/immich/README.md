@@ -209,6 +209,8 @@ server:
 
 With a rolling update, a version upgrade runs the old and new servers at the same time. The new server runs its database migrations while the old server still runs.
 
+With more than one server, the chart also creates a PodDisruptionBudget, which limits how many servers a node drain stops at the same time. By default, the drain stops one server and waits until its replacement is ready. A server that is not ready does not block the drain. To change the limit, use `server.podDisruptionBudget`. If the budget allows no server to stop, for example with `minAvailable: 2` and two servers, the drain does not finish.
+
 ## Hardware transcoding
 
 The server can transcode videos on a GPU, as described in [Hardware Transcoding](https://docs.immich.app/features/hardware-transcoding). Give the server pod the device through your cluster:
@@ -240,7 +242,7 @@ The background job pod has no health checks, because it has no fixed port to che
 
 Set `machineLearning.image.variant` to `cuda`, `openvino`, `rocm`, `armnn` or `rknn` for hardware acceleration, as described in [Hardware-Accelerated Machine Learning](https://docs.immich.app/features/ml-hardware-acceleration). Request the device in `machineLearning.resources`, for example `nvidia.com/gpu: 1`, and set `machineLearning.runtimeClassName` when your cluster needs it.
 
-To run more than one machine learning pod, set `machineLearning.replicas`. The Service balances the connections from the server across the pods. Every pod loads its own copy of the models, so each one needs its own memory and its own GPU. Without a cache claim, every pod downloads the models itself. A shared cache claim must be ReadWriteMany.
+To run more than one machine learning pod, set `machineLearning.replicas`. The Service balances the connections from the server across the pods. Every pod loads its own copy of the models, so each one needs its own memory and its own GPU. Without a cache claim, every pod downloads the models itself. A shared cache claim must be ReadWriteMany. The chart also creates a PodDisruptionBudget for them, as described in [Storage](#storage).
 
 To run machine learning elsewhere, set `machineLearning.enabled: false` and set `config.machineLearning.urls`. When the chart runs machine learning, it points the server at it and refuses `config.machineLearning.urls`.
 
@@ -445,6 +447,9 @@ If you deployed Immich with the bjw-s app-template chart, follow the same steps,
 | machineLearning.nodeSelector | object | `{}` | Node selector. |
 | machineLearning.persistence.cache.existingClaim | string | `""` | Existing PersistentVolumeClaim mounted at `/cache`, which holds downloaded models. Empty uses an emptyDir, so models download again after every restart. |
 | machineLearning.podAnnotations | object | `{}` | Pod annotations. |
+| machineLearning.podDisruptionBudget.enabled | bool | `true` | Create a PodDisruptionBudget when `machineLearning.replicas` is more than 1. It limits how many pods a node drain stops at the same time. |
+| machineLearning.podDisruptionBudget.maxUnavailable | int | `1` | Number or percentage of pods that can be unavailable. |
+| machineLearning.podDisruptionBudget.minAvailable | string | `""` | Number or percentage of pods that must stay available. If set, it replaces `maxUnavailable`. |
 | machineLearning.podLabels | object | `{}` | Pod labels. |
 | machineLearning.podSecurityContext | object | `{"fsGroup":1000,"fsGroupChangePolicy":"OnRootMismatch","runAsGroup":1000,"runAsNonRoot":true,"runAsUser":1000,"seccompProfile":{"type":"RuntimeDefault"}}` | Pod security context. Machine learning runs as user and group 1000. |
 | machineLearning.priorityClassName | string | `""` | PriorityClass of the pod. |
@@ -531,6 +536,9 @@ If you deployed Immich with the bjw-s app-template chart, follow the same steps,
 | server.persistence.data.subPath | string | `""` | Folder of the claim or volume to mount at `/data`, for example `apps/immich`. Empty mounts all of it. `server.podSecurityContext.fsGroup` still applies to the whole volume. |
 | server.persistence.data.volume | object | `{}` | Volume mounted at `/data` instead of a claim, in the format of a pod volume without its `name`, for example `nfs` with `server` and `path`. Kubernetes deletes an `emptyDir` or `ephemeral` volume, and your library, together with the pod. |
 | server.podAnnotations | object | `{}` | Pod annotations. |
+| server.podDisruptionBudget.enabled | bool | `true` | Create a PodDisruptionBudget when `server.replicas` is more than 1. It limits how many pods a node drain stops at the same time. |
+| server.podDisruptionBudget.maxUnavailable | int | `1` | Number or percentage of pods that can be unavailable. |
+| server.podDisruptionBudget.minAvailable | string | `""` | Number or percentage of pods that must stay available. If set, it replaces `maxUnavailable`. |
 | server.podLabels | object | `{}` | Pod labels. |
 | server.podSecurityContext | object | `{"fsGroup":1000,"fsGroupChangePolicy":"OnRootMismatch","runAsGroup":1000,"runAsNonRoot":true,"runAsUser":1000,"seccompProfile":{"type":"RuntimeDefault"}}` | Pod security context. The server runs as user and group 1000. |
 | server.priorityClassName | string | `""` | PriorityClass of the pod. |

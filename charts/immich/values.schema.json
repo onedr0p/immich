@@ -342,6 +342,41 @@
           "title": "podAnnotations",
           "type": "object"
         },
+        "podDisruptionBudget": {
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Create a PodDisruptionBudget when `machineLearning.replicas` is more than 1. It limits how many pods a node drain stops at the same time.",
+              "title": "enabled",
+              "type": "boolean"
+            },
+            "maxUnavailable": {
+              "description": "Number or percentage of pods that can be unavailable.",
+              "minimum": 0,
+              "pattern": "^[0-9]+%$",
+              "required": [],
+              "title": "maxUnavailable",
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "minAvailable": {
+              "description": "Number or percentage of pods that must stay available. If set, it replaces `maxUnavailable`.",
+              "minimum": 1,
+              "pattern": "^([0-9]+%)?$",
+              "required": [],
+              "title": "minAvailable",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          },
+          "required": [],
+          "title": "podDisruptionBudget",
+          "type": "object"
+        },
         "podLabels": {
           "additionalProperties": {
             "type": "string"
@@ -1132,6 +1167,41 @@
           "description": "Pod annotations.",
           "required": [],
           "title": "podAnnotations",
+          "type": "object"
+        },
+        "podDisruptionBudget": {
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Create a PodDisruptionBudget when `server.replicas` is more than 1. It limits how many pods a node drain stops at the same time.",
+              "title": "enabled",
+              "type": "boolean"
+            },
+            "maxUnavailable": {
+              "description": "Number or percentage of pods that can be unavailable.",
+              "minimum": 0,
+              "pattern": "^[0-9]+%$",
+              "required": [],
+              "title": "maxUnavailable",
+              "type": [
+                "integer",
+                "string"
+              ]
+            },
+            "minAvailable": {
+              "description": "Number or percentage of pods that must stay available. If set, it replaces `maxUnavailable`.",
+              "minimum": 1,
+              "pattern": "^([0-9]+%)?$",
+              "required": [],
+              "title": "minAvailable",
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          },
+          "required": [],
+          "title": "podDisruptionBudget",
           "type": "object"
         },
         "podLabels": {

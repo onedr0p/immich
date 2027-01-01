@@ -1,0 +1,114 @@
+suite: poddisruptionbudget
+templates:
+  - poddisruptionbudget.tpl
+release:
+  namespace: media
+values:
+  - ../ci/lint-values.yaml
+tests:
+  - it: renders nothing with one replica
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders a budget for the server when it has more than one replica
+    set:
+      server.replicas: 2
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: PodDisruptionBudget
+      - isAPIVersion:
+          of: policy/v1
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-immich-server
+      - equal:
+          path: metadata.namespace
+          value: media
+      - equal:
+          path: spec
+          value:
+            maxUnavailable: 1
+            unhealthyPodEvictionPolicy: AlwaysAllow
+            selector:
+              matchLabels:
+                app.kubernetes.io/component: server
+                app.kubernetes.io/instance: RELEASE-NAME
+                app.kubernetes.io/name: immich
+
+  - it: renders a budget for machine learning when it has more than one replica
+    set:
+      machineLearning.replicas: 3
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-immich-machine-learning
+      - equal:
+          path: spec.selector.matchLabels["app.kubernetes.io/component"]
+          value: machine-learning
+
+  - it: renders one budget for each component
+    set:
+      server.replicas: 2
+      machineLearning.replicas: 2
+      microservices.enabled: true
+      microservices.replicas: 2
+    asserts:
+      - hasDocuments:
+          count: 2
+
+  - it: renders no budget for machine learning when it is disabled
+    set:
+      machineLearning.enabled: false
+      machineLearning.replicas: 2
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders no budget when it is disabled
+    set:
+      server.replicas: 2
+      server.podDisruptionBudget.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: prefers minAvailable over maxUnavailable
+    set:
+      server.replicas: 3
+      server.podDisruptionBudget.minAvailable: 2
+    asserts:
+      - equal:
+          path: spec.minAvailable
+          value: 2
+      - notExists:
+          path: spec.maxUnavailable
+
+  - it: accepts percentages
+    set:
+      server.replicas: 4
+      server.podDisruptionBudget.maxUnavailable: 50%
+    asserts:
+      - equal:
+          path: spec.maxUnavailable
+          value: 50%
+
+  - it: accepts a maxUnavailable of zero
+    set:
+      server.replicas: 2
+      server.podDisruptionBudget.maxUnavailable: 0
+    asserts:
+      - equal:
+          path: spec.maxUnavailable
+          value: 0
+
+  - it: refuses an empty maxUnavailable
+    set:
+      server.podDisruptionBudget.maxUnavailable: ''
+    asserts:
+      - failedTemplate:
+          errorPattern: maxUnavailable

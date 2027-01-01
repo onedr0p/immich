@@ -26,6 +26,23 @@ server:
   # -- Deployment update strategy. `Recreate` keeps two pods from mounting a ReadWriteOnce claim at the same time.
   strategy:
     type: Recreate
+  podDisruptionBudget:
+    # -- Create a PodDisruptionBudget when `server.replicas` is more than 1. It limits how many pods a node drain stops at the same time.
+    enabled: true
+    # @schema
+    # type: [integer, string]
+    # minimum: 0
+    # pattern: ^[0-9]+%$
+    # @schema
+    # -- Number or percentage of pods that can be unavailable.
+    maxUnavailable: 1
+    # @schema
+    # type: [integer, string]
+    # minimum: 1
+    # pattern: ^([0-9]+%)?$
+    # @schema
+    # -- Number or percentage of pods that must stay available. If set, it replaces `maxUnavailable`.
+    minAvailable: ''
   persistence:
     data:
       # -- Existing PersistentVolumeClaim mounted at `/data`, which holds uploads, thumbnails, encoded videos and backups. Required if `server.persistence.data.volume` is empty.
@@ -348,6 +365,23 @@ machineLearning:
   # -- Deployment update strategy.
   strategy:
     type: Recreate
+  podDisruptionBudget:
+    # -- Create a PodDisruptionBudget when `machineLearning.replicas` is more than 1. It limits how many pods a node drain stops at the same time.
+    enabled: true
+    # @schema
+    # type: [integer, string]
+    # minimum: 0
+    # pattern: ^[0-9]+%$
+    # @schema
+    # -- Number or percentage of pods that can be unavailable.
+    maxUnavailable: 1
+    # @schema
+    # type: [integer, string]
+    # minimum: 1
+    # pattern: ^([0-9]+%)?$
+    # @schema
+    # -- Number or percentage of pods that must stay available. If set, it replaces `maxUnavailable`.
+    minAvailable: ''
   persistence:
     cache:
       # -- Existing PersistentVolumeClaim mounted at `/cache`, which holds downloaded models. Empty uses an emptyDir, so models download again after every restart.
