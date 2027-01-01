@@ -2,7 +2,7 @@
 
 {{ template "chart.description" . }}
 
-This chart runs the Immich server and the machine learning service, each as one Deployment. It runs no database and no Redis: you bring a PostgreSQL with VectorChord and a Redis-compatible server. It has no subcharts and creates no Secrets and no PersistentVolumeClaims. Releases follow Immich: chart version `2.3.4` runs Immich `v2.3.4`.
+This chart runs the Immich server and the machine learning service, each as one Deployment. It runs no database and no Redis: you bring a PostgreSQL with VectorChord and a Redis-compatible server. It has no subcharts and creates no Secrets and no PersistentVolumeClaims. It is not an official Immich chart, but it runs the official Immich images. Chart version `2.3.4-5` runs Immich `v2.3.4`, and `5` is the build number of the chart.
 
 ## Install
 
@@ -14,12 +14,14 @@ You need:
 - A PersistentVolumeClaim for the library, mounted at `/data`. You can also mount a volume directly, such as an NFS share, as described in [Storage](#storage).
 
 ```sh
-helm install immich oci://ghcr.io/immich-app/charts/immich \
+helm install immich oci://ghcr.io/onedr0p/charts/immich --devel \
   --namespace immich --create-namespace \
   --values values.yaml
 ```
 
-where `values.yaml` sets at least:
+Helm treats a version with a build number as a pre-release. `--devel` installs the newest one. To install a specific one, use `--version` instead.
+
+`values.yaml` sets at least:
 
 ```yaml
 database:
@@ -363,6 +365,19 @@ To restore a backup to a new cluster, install the chart and do not create an adm
 ## Upgrades and going back
 
 Before every upgrade, back up the database first and the library second. The server runs database migrations when it starts, and older releases cannot run on a migrated database. Rolling back the chart does not undo the migrations, so going back means restoring the database backup taken before the upgrade, for example with CloudNativePG's recovery. The restored database does not know the photos that you uploaded after the backup, and it still lists the photos that you deleted after it. If Immich moved files after the backup, for example for a new storage template, also restore the library backup. Without it, the database points to files that are no longer there. See [Backup and Restore](https://docs.immich.app/administration/backup-and-restore). Read the [release notes](https://github.com/immich-app/immich/releases) before a major upgrade.
+
+Renovate does not update a version with a build number by default. Add this rule to your Renovate configuration:
+
+```json
+{
+  "packageRules": [
+    {
+      "matchPackageNames": ["ghcr.io/onedr0p/charts/immich"],
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<build>\\d+)$"
+    }
+  ]
+}
+```
 
 Pass your values file to every `helm upgrade`, or use `--reset-then-reuse-values`. Do not use `--reuse-values`, because it also keeps the default values of the old chart version.
 
