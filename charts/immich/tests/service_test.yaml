@@ -17,6 +17,10 @@ tests:
           value: 2283
         documentIndex: 0
       - equal:
+          path: spec.ports[0].appProtocol
+          value: kubernetes.io/ws
+        documentIndex: 0
+      - equal:
           path: spec.selector["app.kubernetes.io/component"]
           value: server
         documentIndex: 0

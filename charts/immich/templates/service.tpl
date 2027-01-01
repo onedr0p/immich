@@ -17,6 +17,7 @@ spec:
       port: {{ .Values.server.service.port }}
       targetPort: http
       protocol: TCP
+      appProtocol: kubernetes.io/ws
   selector:
     {{- include "immich.selectorLabels" . | nindent 4 }}
     app.kubernetes.io/component: server
