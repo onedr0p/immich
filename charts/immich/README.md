@@ -34,7 +34,7 @@ server:
 
 Wait for the server to become ready. On the first start, the server runs database migrations before it answers, which can take a few minutes. Run `helm test immich -n immich` to check that the server and machine learning answer.
 
-Then create the admin account. Until it exists, anyone who can reach Immich can create it. If your Ingress or HTTPRoute is public, create the account before you enable the route. Forward a port to the server and open `http://localhost:2283`:
+Then create the admin account. Until it exists, anyone who can reach Immich can create it. If Immich will be public through an Ingress, an HTTPRoute or a LoadBalancer Service, create the account before you enable it. Forward a port to the server and open `http://localhost:2283`:
 
 ```sh
 kubectl -n immich port-forward service/immich-server 2283:2283
@@ -177,7 +177,19 @@ server:
           path: /photos
 ```
 
-If other apps share the claim or volume, set `server.persistence.data.subPath` to the folder of the library, for example `apps/immich`. Immich then sees only that folder. Kubernetes creates the folder if it does not exist. If the storage driver ignores `fsGroup`, create the folder yourself and give user 1000 access to it. Do not change the value after the install, because Immich does not find your photos in another folder.
+If other apps share the claim or volume, set `server.persistence.data.subPath` to the folder of the library, for example `apps/immich`. Immich then sees only that folder, but `fsGroup` still applies to the whole volume. Kubernetes can change the group and the permissions of the files of your other apps. To prevent this, turn off `fsGroup`, create the folder yourself and give user 1000 access to it:
+
+```yaml
+server:
+  podSecurityContext:
+    fsGroup: null
+  persistence:
+    data:
+      existingClaim: shared
+      subPath: apps/immich
+```
+
+Do not change `subPath` after the install, because Immich does not find your photos in another folder.
 
 Use an `emptyDir` or `ephemeral` volume only for a test. Kubernetes deletes the volume together with the pod, and your photos with it.
 
@@ -275,7 +287,7 @@ Set `monitoring.prometheusRule.enabled` to create a Prometheus Operator Promethe
 
 | Alert | Fires when | Severity | Wait |
 | --- | --- | --- | --- |
-| `ImmichMetricsMissing` | Prometheus receives no metrics from the server pod or the [background job](#background-jobs) pod. | critical | `metricsMissingFor`, 10m |
+| `ImmichMetricsMissing` | Prometheus receives no metrics from the API port or the background job port. | critical | `metricsMissingFor`, 10m |
 | `ImmichJobsFailing` | More than 10% of the jobs of one type fail, with at least 10 jobs in 15 minutes. Skipped jobs do not count. | warning | `jobsFailingFor`, 10m |
 | `ImmichQueueStuck` | A queue runs jobs and finishes none of them. | warning | `queueStuckFor`, 2h |
 
@@ -325,7 +337,7 @@ networkPolicy:
 
 ## Upgrades and going back
 
-Back up the database before every upgrade. The server runs database migrations when it starts, and older releases cannot run on a migrated database. Rolling back the chart does not undo the migrations, so going back means restoring the database backup taken before the upgrade, for example with CloudNativePG's recovery. The restored database does not know the photos that you uploaded after the backup, and it still lists the photos that you deleted after it. See [Backup and Restore](https://docs.immich.app/administration/backup-and-restore). Read the [release notes](https://github.com/immich-app/immich/releases) before a major upgrade.
+Before every upgrade, back up the database first and the library second. The server runs database migrations when it starts, and older releases cannot run on a migrated database. Rolling back the chart does not undo the migrations, so going back means restoring the database backup taken before the upgrade, for example with CloudNativePG's recovery. The restored database does not know the photos that you uploaded after the backup, and it still lists the photos that you deleted after it. If Immich moved files after the backup, for example for a new storage template, also restore the library backup. Without it, the database points to files that are no longer there. See [Backup and Restore](https://docs.immich.app/administration/backup-and-restore). Read the [release notes](https://github.com/immich-app/immich/releases) before a major upgrade.
 
 Pass your values file to every `helm upgrade`, or use `--reset-then-reuse-values`. Do not use `--reuse-values`, because it also keeps the default values of the old chart version.
 
@@ -493,7 +505,7 @@ If you deployed Immich with the bjw-s app-template chart, follow the same steps,
 | server.nodeSelector | object | `{}` | Node selector. |
 | server.persistence.cache.existingClaim | string | `""` | Existing PersistentVolumeClaim mounted at `/cache`, which holds downloaded data that must persist. Empty uses an emptyDir. |
 | server.persistence.data.existingClaim | string | `""` | Existing PersistentVolumeClaim mounted at `/data`, which holds uploads, thumbnails, encoded videos and backups. Required if `server.persistence.data.volume` is empty. |
-| server.persistence.data.subPath | string | `""` | Folder of the claim or volume to mount at `/data`, for example `apps/immich`. Empty mounts all of it. |
+| server.persistence.data.subPath | string | `""` | Folder of the claim or volume to mount at `/data`, for example `apps/immich`. Empty mounts all of it. `server.podSecurityContext.fsGroup` still applies to the whole volume. |
 | server.persistence.data.volume | object | `{}` | Volume mounted at `/data` instead of a claim, in the format of a pod volume without its `name`, for example `nfs` with `server` and `path`. Kubernetes deletes an `emptyDir` or `ephemeral` volume, and your library, together with the pod. |
 | server.podAnnotations | object | `{}` | Pod annotations. |
 | server.podLabels | object | `{}` | Pod labels. |

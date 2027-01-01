@@ -1080,7 +1080,7 @@
                   "type": "string"
                 },
                 "subPath": {
-                  "description": "Folder of the claim or volume to mount at `/data`, for example `apps/immich`. Empty mounts all of it.",
+                  "description": "Folder of the claim or volume to mount at `/data`, for example `apps/immich`. Empty mounts all of it. `server.podSecurityContext.fsGroup` still applies to the whole volume.",
                   "title": "subPath",
                   "type": "string"
                 },
