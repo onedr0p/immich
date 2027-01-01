@@ -16,7 +16,7 @@ server:
   # type: integer
   # minimum: 0
   # @schema
-  # -- Number of server pods. More than one needs a ReadWriteMany library claim. See [Storage](#storage).
+  # -- Number of server pods. More than one needs a ReadWriteMany library claim or an NFS volume. See [Storage](#storage).
   replicas: 1
   # @schema
   # type: object
@@ -28,8 +28,15 @@ server:
     type: Recreate
   persistence:
     data:
-      # -- Required. Existing PersistentVolumeClaim mounted at `/data`, which holds uploads, thumbnails, encoded videos and backups.
+      # -- Existing PersistentVolumeClaim mounted at `/data`, which holds uploads, thumbnails, encoded videos and backups. Required if `server.persistence.data.volume` is empty.
       existingClaim: ''
+      # @schema
+      # type: object
+      # additionalProperties: true
+      # properties: {}
+      # @schema
+      # -- Volume mounted at `/data` instead of a claim, in the format of a pod volume without its `name`, for example `nfs` with `server` and `path`.
+      volume: {}
     cache:
       # -- Existing PersistentVolumeClaim mounted at `/cache`, which holds downloaded data that must persist. Empty uses an emptyDir.
       existingClaim: ''

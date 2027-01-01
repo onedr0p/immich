@@ -11,7 +11,7 @@ You need:
 - Kubernetes 1.35 or later.
 - PostgreSQL with VectorChord. The [PostgreSQL with CloudNativePG](#postgresql-with-cloudnativepg) section sets one up.
 - A Redis-compatible server, such as Valkey. The [Redis-compatible server](#redis-compatible-server) section sets one up.
-- A PersistentVolumeClaim for the library, mounted at `/data`.
+- A PersistentVolumeClaim for the library, mounted at `/data`. You can also mount a volume directly, such as an NFS share, as described in [Storage](#storage).
 
 ```sh
 helm install immich oci://ghcr.io/immich-app/charts/immich \
@@ -153,15 +153,27 @@ Set `redis.host` to `valkey`. Valkey keeps the job queues inside its container, 
 
 | Path | Container | Value | Without a claim |
 | --- | --- | --- | --- |
-| `/data` | server | `server.persistence.data.existingClaim` | Required |
+| `/data` | server | `server.persistence.data.existingClaim` | `server.persistence.data.volume` is required |
 | `/cache` | server | `server.persistence.cache.existingClaim` | emptyDir |
 | `/cache` | machine learning | `machineLearning.persistence.cache.existingClaim` | emptyDir, so models download again after every restart |
 
 The chart creates no claims, so `helm uninstall` never deletes your library. Both pods run as user and group 1000, and `fsGroup` lets them write to a new volume. Kubernetes changes the ownership of a volume's files only when the volume's root directory does not match (`fsGroupChangePolicy: OnRootMismatch`). Even so, the first mount of a large library owned by another user can take a long time. Some storage drivers, such as many NFS drivers, ignore `fsGroup`. On those, give user 1000 access to the share yourself.
 
+To mount the library without a claim, set `server.persistence.data.volume` to any Kubernetes volume, for example an NFS share:
+
+```yaml
+server:
+  persistence:
+    data:
+      volume:
+        nfs:
+          server: nas.example.com
+          path: /photos
+```
+
 Both Deployments use the `Recreate` strategy by default. An upgrade stops the old pod before it starts the new one, so two pods never mount a ReadWriteOnce claim at the same time.
 
-To run more than one server, set `server.replicas`. Every replica mounts the same library, so the library claim must be ReadWriteMany, for example on NFS or CephFS. A claim in `server.persistence.cache.existingClaim` must also be ReadWriteMany. With ReadWriteMany claims, you can use a rolling update, so a restart does not stop Immich:
+To run more than one server, set `server.replicas`. Every replica mounts the same library, so the library must be an NFS volume or a ReadWriteMany claim, for example on CephFS. A claim in `server.persistence.cache.existingClaim` must also be ReadWriteMany. With such storage, you can use a rolling update, so a restart does not stop Immich:
 
 ```yaml
 server:
@@ -318,7 +330,7 @@ To move a release:
 7. Install this chart, as described in [Install](#install). You can use the same release name.
 8. Run `helm test immich -n immich`, then sign in and make sure that your library is there.
 
-If you deployed Immich with the bjw-s app-template chart, follow the same steps, and map your values by what they do. app-template can create the library claim itself. In that case, do step 5 for the library claim, or the removal deletes your photos. If your library was mounted at `/usr/src/app/upload`, Immich finds it at `/data` when it first starts. It then rewrites the file paths in the database. On a large library, this takes a long time. Paths of external libraries do not change, so mount them at the same paths with `server.volumes` and `server.volumeMounts`.
+If you deployed Immich with the bjw-s app-template chart, follow the same steps, and map your values by what they do. app-template can create the library claim itself. In that case, do step 5 for the library claim, or the removal deletes your photos. If app-template mounted the library directly from NFS, set the same share in `server.persistence.data.volume`. If your library was mounted at `/usr/src/app/upload`, Immich finds it at `/data` when it first starts. It then rewrites the file paths in the database. On a large library, this takes a long time. Paths of external libraries do not change, so mount them at the same paths with `server.volumes` and `server.volumeMounts`.
 
 ## Values
 
@@ -407,13 +419,14 @@ If you deployed Immich with the bjw-s app-template chart, follow the same steps,
 | server.livenessProbe | object | `{"httpGet":{"path":"/api/server/ping","port":"http"},"periodSeconds":30,"timeoutSeconds":2}` | Liveness probe. |
 | server.nodeSelector | object | `{}` | Node selector. |
 | server.persistence.cache.existingClaim | string | `""` | Existing PersistentVolumeClaim mounted at `/cache`, which holds downloaded data that must persist. Empty uses an emptyDir. |
-| server.persistence.data.existingClaim | string | `""` | Required. Existing PersistentVolumeClaim mounted at `/data`, which holds uploads, thumbnails, encoded videos and backups. |
+| server.persistence.data.existingClaim | string | `""` | Existing PersistentVolumeClaim mounted at `/data`, which holds uploads, thumbnails, encoded videos and backups. Required if `server.persistence.data.volume` is empty. |
+| server.persistence.data.volume | object | `{}` | Volume mounted at `/data` instead of a claim, in the format of a pod volume without its `name`, for example `nfs` with `server` and `path`. |
 | server.podAnnotations | object | `{}` | Pod annotations. |
 | server.podLabels | object | `{}` | Pod labels. |
 | server.podSecurityContext | object | `{"fsGroup":1000,"fsGroupChangePolicy":"OnRootMismatch","runAsGroup":1000,"runAsNonRoot":true,"runAsUser":1000,"seccompProfile":{"type":"RuntimeDefault"}}` | Pod security context. The server runs as user and group 1000. |
 | server.priorityClassName | string | `""` | PriorityClass of the pod. |
 | server.readinessProbe | object | `{"httpGet":{"path":"/api/server/ping","port":"http"},"periodSeconds":10,"timeoutSeconds":2}` | Readiness probe. |
-| server.replicas | int | `1` | Number of server pods. More than one needs a ReadWriteMany library claim. See [Storage](#storage). |
+| server.replicas | int | `1` | Number of server pods. More than one needs a ReadWriteMany library claim or an NFS volume. See [Storage](#storage). |
 | server.resourceClaims | list | `[]` | Dynamic resource allocation claims of the pod, such as a GPU. Reference them in `resources.claims`. |
 | server.resources | object | `{}` | Resource requests and limits. |
 | server.runtimeClassName | string | `""` | RuntimeClass of the pod, for example `nvidia` for hardware transcoding. |

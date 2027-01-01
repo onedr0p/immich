@@ -813,9 +813,16 @@
               "additionalProperties": false,
               "properties": {
                 "existingClaim": {
-                  "description": "Required. Existing PersistentVolumeClaim mounted at `/data`, which holds uploads, thumbnails, encoded videos and backups.",
+                  "description": "Existing PersistentVolumeClaim mounted at `/data`, which holds uploads, thumbnails, encoded videos and backups. Required if `server.persistence.data.volume` is empty.",
                   "title": "existingClaim",
                   "type": "string"
+                },
+                "volume": {
+                  "additionalProperties": true,
+                  "description": "Volume mounted at `/data` instead of a claim, in the format of a pod volume without its `name`, for example `nfs` with `server` and `path`.",
+                  "required": [],
+                  "title": "volume",
+                  "type": "object"
                 }
               },
               "required": [],
@@ -865,7 +872,7 @@
           "type": "object"
         },
         "replicas": {
-          "description": "Number of server pods. More than one needs a ReadWriteMany library claim. See [Storage](#storage).",
+          "description": "Number of server pods. More than one needs a ReadWriteMany library claim or an NFS volume. See [Storage](#storage).",
           "minimum": 0,
           "title": "replicas",
           "type": "integer"

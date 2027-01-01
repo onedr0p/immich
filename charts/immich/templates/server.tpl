@@ -4,8 +4,11 @@
 {{- if not .Values.redis.host -}}
 {{- fail "redis.host is required: the hostname of the Redis-compatible server" -}}
 {{- end -}}
-{{- if not .Values.server.persistence.data.existingClaim -}}
-{{- fail "server.persistence.data.existingClaim is required: the PersistentVolumeClaim mounted at /data" -}}
+{{- if and .Values.server.persistence.data.existingClaim .Values.server.persistence.data.volume -}}
+{{- fail "server.persistence.data.existingClaim and server.persistence.data.volume are mutually exclusive" -}}
+{{- end -}}
+{{- if not (or .Values.server.persistence.data.existingClaim .Values.server.persistence.data.volume) -}}
+{{- fail "server.persistence.data.existingClaim or server.persistence.data.volume is required: the library mounted at /data" -}}
 {{- end -}}
 {{- $configuration := include "immich.configuration" . -}}
 {{- $server := .Values.server -}}
@@ -131,8 +134,12 @@ spec:
             {{- end }}
       volumes:
         - name: data
+          {{- with $server.persistence.data.volume }}
+          {{- toYaml . | nindent 10 }}
+          {{- else }}
           persistentVolumeClaim:
             claimName: {{ $server.persistence.data.existingClaim | quote }}
+          {{- end }}
         - name: cache
           {{- with $server.persistence.cache.existingClaim }}
           persistentVolumeClaim:

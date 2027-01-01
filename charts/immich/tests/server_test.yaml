@@ -100,6 +100,31 @@ tests:
             name: data
             mountPath: /data
 
+  - it: mounts the library claim
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: data
+            persistentVolumeClaim:
+              claimName: immich-data
+
+  - it: mounts the library from a volume
+    set:
+      server.persistence.data.existingClaim: ''
+      server.persistence.data.volume:
+        nfs:
+          server: nas.example.com
+          path: /photos
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: data
+            nfs:
+              server: nas.example.com
+              path: /photos
+
   - it: mounts a cache claim
     set:
       server.persistence.cache.existingClaim: immich-cache
@@ -390,12 +415,22 @@ tests:
       - failedTemplate:
           errorPattern: redis.host is required
 
-  - it: requires the library claim
+  - it: requires a library claim or volume
     set:
       server.persistence.data.existingClaim: ''
     asserts:
       - failedTemplate:
-          errorPattern: server.persistence.data.existingClaim is required
+          errorPattern: server.persistence.data.existingClaim or server.persistence.data.volume is required
+
+  - it: refuses a library claim together with a volume
+    set:
+      server.persistence.data.volume:
+        nfs:
+          server: nas.example.com
+          path: /photos
+    asserts:
+      - failedTemplate:
+          errorPattern: server.persistence.data.existingClaim and server.persistence.data.volume are mutually exclusive
 
   - it: refuses a variable the chart sets
     set:
