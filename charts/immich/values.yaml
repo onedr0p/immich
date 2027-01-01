@@ -7,9 +7,9 @@ server:
     # -- Server image repository.
     repository: ghcr.io/immich-app/immich-server
     # -- Image tag. Empty uses the chart's appVersion.
-    tag: ""
+    tag: ''
     # -- Image digest. Used only with the default tag. The release pipeline fills it in.
-    digest: ""
+    digest: ''
     # -- Image pull policy.
     pullPolicy: IfNotPresent
   # @schema
@@ -29,10 +29,10 @@ server:
   persistence:
     data:
       # -- Required. Existing PersistentVolumeClaim mounted at `/data`, which holds uploads, thumbnails, encoded videos and backups.
-      existingClaim: ""
+      existingClaim: ''
     cache:
       # -- Existing PersistentVolumeClaim mounted at `/cache`, which holds downloaded data that must persist. Empty uses an emptyDir.
-      existingClaim: ""
+      existingClaim: ''
   # @schema
   # type: object
   # additionalProperties:
@@ -158,9 +158,9 @@ server:
     timeoutSeconds: 2
     failureThreshold: 360
   # -- RuntimeClass of the pod, for example `nvidia` for hardware transcoding.
-  runtimeClassName: ""
+  runtimeClassName: ''
   # -- PriorityClass of the pod.
-  priorityClassName: ""
+  priorityClassName: ''
   # @schema
   # type: object
   # additionalProperties:
@@ -225,14 +225,14 @@ machineLearning:
     # -- Machine learning image repository.
     repository: ghcr.io/immich-app/immich-machine-learning
     # -- Image tag. Empty uses the chart's appVersion.
-    tag: ""
+    tag: ''
     # @schema
     # enum: ["", armnn, cuda, openvino, rknn, rocm]
     # @schema
     # -- Hardware acceleration variant, appended to the tag.
-    variant: ""
+    variant: ''
     # -- Image digest. Used only with the default tag and no variant. The release pipeline fills it in.
-    digest: ""
+    digest: ''
     # -- Image pull policy.
     pullPolicy: IfNotPresent
   # @schema
@@ -252,7 +252,7 @@ machineLearning:
   persistence:
     cache:
       # -- Existing PersistentVolumeClaim mounted at `/cache`, which holds downloaded models. Empty uses an emptyDir, so models download again after every restart.
-      existingClaim: ""
+      existingClaim: ''
   # @schema
   # type: object
   # additionalProperties:
@@ -369,9 +369,9 @@ machineLearning:
     timeoutSeconds: 2
     failureThreshold: 180
   # -- RuntimeClass of the pod, for example `nvidia`.
-  runtimeClassName: ""
+  runtimeClassName: ''
   # -- PriorityClass of the pod.
-  priorityClassName: ""
+  priorityClassName: ''
   # @schema
   # type: object
   # additionalProperties:
@@ -431,17 +431,17 @@ machineLearning:
 
 database:
   # -- Required. Secret holding the PostgreSQL connection URL. A CloudNativePG cluster's `<cluster>-app` Secret works as it is.
-  existingSecret: ""
+  existingSecret: ''
   # -- Key of the connection URL in that Secret.
   key: uri
 
 redis:
   # -- Required. Hostname of the Redis-compatible server.
-  host: ""
+  host: ''
   # -- Port of the Redis-compatible server.
   port: 6379
   # -- Secret holding the password. Empty connects without a password.
-  existingSecret: ""
+  existingSecret: ''
   # -- Key of the password in that Secret.
   key: password
 
@@ -453,7 +453,7 @@ redis:
 config: {}
 
 # -- Existing ConfigMap with a `config.yaml` key, used as the config file instead of `config`.
-existingConfigMap: ""
+existingConfigMap: ''
 
 metrics:
   # -- Expose the server's Prometheus metrics on ports 8081 (api) and 8082 (microservices) through a metrics Service.
@@ -477,7 +477,7 @@ ingress:
   # -- Expose the server through an Ingress.
   enabled: false
   # -- IngressClass name.
-  className: ""
+  className: ''
   # @schema
   # type: object
   # additionalProperties:
@@ -599,7 +599,7 @@ networkPolicy:
     # -- Port of the PostgreSQL pods.
     port: 5432
     # -- Namespace of the PostgreSQL pods. Empty means the release namespace.
-    namespace: ""
+    namespace: ''
     # @schema
     # type: object
     # additionalProperties:
@@ -616,7 +616,7 @@ networkPolicy:
     # -- (int) Port of the Redis-compatible pods. Empty means `redis.port`. Set it if the Service maps `redis.port` to another pod port, because policies match the pod port.
     port: null
     # -- Namespace of the Redis-compatible pods. Empty means the release namespace.
-    namespace: ""
+    namespace: ''
     # @schema
     # type: object
     # additionalProperties:
@@ -640,9 +640,9 @@ networkPolicy:
 # -- Secrets for pulling images from a private registry.
 imagePullSecrets: []
 # -- Replaces the chart name in resource names.
-nameOverride: ""
+nameOverride: ''
 # -- Replaces the full resource name prefix.
-fullnameOverride: ""
+fullnameOverride: ''
 
 tests:
   image:

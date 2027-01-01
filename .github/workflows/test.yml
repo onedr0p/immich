@@ -217,17 +217,8 @@ jobs:
           github_token: ${{ steps.token.outputs.token }}
           working_directory: ./charts/immich
 
-      - name: Install helm-unittest
-        run: mise //charts/immich:unittest-install
-
-      - name: Check generated files
-        run: mise //charts/immich:generate-check
-
-      - name: Lint
-        run: mise //charts/immich:lint
-
-      - name: Run unit tests
-        run: mise //charts/immich:unittest
+      - name: Run ci-unit
+        run: mise run //charts/immich:ci-unit
 
   chart-smoke-test:
     name: Smoke Test Helm Chart
@@ -257,7 +248,7 @@ jobs:
           working_directory: ./charts/immich
 
       - name: Run smoke test
-        run: mise //charts/immich:smoke
+        run: mise //charts/immich:test-smoke
 
   server-unit-tests:
     name: Test & Lint Server

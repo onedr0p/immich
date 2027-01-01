@@ -14,7 +14,7 @@ tests:
       config:
         storageTemplate:
           enabled: true
-          template: "{{y}}/{{y}}-{{MM}}-{{dd}}/{{filename}}"
+          template: '{{y}}/{{y}}-{{MM}}-{{dd}}/{{filename}}'
     asserts:
       - hasDocuments:
           count: 1

@@ -271,7 +271,7 @@ tests:
             - fromEntities: [all]
               toPorts:
                 - ports:
-                    - port: "2283"
+                    - port: '2283'
                       protocol: TCP
         documentIndex: 0
       - equal:
@@ -293,7 +293,7 @@ tests:
                   cnpg.io/cluster: immich-postgres
             toPorts:
               - ports:
-                  - port: "5432"
+                  - port: '5432'
                     protocol: TCP
         documentIndex: 0
       - equal:
@@ -302,7 +302,7 @@ tests:
             toEntities: [all]
             toPorts:
               - ports:
-                  - port: "443"
+                  - port: '443'
                     protocol: TCP
         documentIndex: 0
       - equal:
@@ -394,7 +394,7 @@ tests:
       networkPolicy.egressPorts: [8000, 8001, 8002, 8003, 8004, 8005, 8006, 8007, 8008, 8009, 8010, 8011, 8012, 8013, 8014, 8015, 8016, 8017, 8018, 8019, 8020, 8021, 8022, 8023, 8024, 8025, 8026, 8027, 8028, 8029, 8030, 8031, 8032, 8033, 8034, 8035, 8036, 8037, 8038, 8039, 8040]
     asserts:
       - failedTemplate:
-          errorPattern: "maxItems: got 41, want 40"
+          errorPattern: 'maxItems: got 41, want 40'
 
   - it: refuses an unknown type
     set:

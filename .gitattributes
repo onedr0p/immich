@@ -13,4 +13,7 @@ mobile/lib/infrastructure/repositories/db.repository.steps.dart linguist-generat
 packages/sdk/fetch-client.ts -diff -merge
 packages/sdk/fetch-client.ts linguist-generated=true
 
+charts/immich/values.schema.json -diff -merge
+charts/immich/values.schema.json linguist-generated=true
+
 *.sh text eol=lf

@@ -63,15 +63,6 @@
       "groupName": "helm-chart"
     }
   ],
-  "customManagers": [
-    {
-      "customType": "regex",
-      "managerFilePatterns": ["/^charts/immich/mise\\.toml$/", "/^charts/immich/scripts/.+\\.sh$/"],
-      "matchStrings": [
-        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n[A-Z_]+ ?= ?\"?(?<currentValue>[^@\"\\s]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?\"?"
-      ]
-    }
-  ],
   "ignorePaths": [
     "mobile/ios",
     "mobile/android"

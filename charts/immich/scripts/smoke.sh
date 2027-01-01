@@ -3,12 +3,12 @@ set -euo pipefail
 
 # renovate: datasource=github-releases depName=cloudnative-pg/cloudnative-pg
 CNPG_VERSION=v1.31.0
-# renovate: datasource=docker depName=ghcr.io/cloudnative-pg/postgresql
+# renovate: datasource=docker depName=ghcr.io/cloudnative-pg/postgresql versioning=docker
 POSTGRES_TAG=19.0-standard-trixie
-# renovate: datasource=docker depName=ghcr.io/pgsty/cnpg/vchord
+# renovate: datasource=docker depName=ghcr.io/pgsty/cnpg/vchord versioning=docker
 VCHORD_TAG=1.5.0-19
-# renovate: datasource=docker depName=docker.io/valkey/valkey
-VALKEY_TAG=9@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
+# renovate: datasource=docker depName=docker.io/valkey/valkey versioning=docker
+VALKEY_TAG=9.2.2
 
 CHART_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cluster="${IMMICH_SMOKE_CLUSTER:-immich-smoke}"

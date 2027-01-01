@@ -51,7 +51,7 @@ tests:
           path: spec.template.spec.containers[0].env
           content:
             name: REDIS_PORT
-            value: "6379"
+            value: '6379'
       - contains:
           path: spec.template.spec.containers[0].env
           content:
@@ -285,11 +285,11 @@ tests:
   - it: annotates the Deployment
     set:
       server.annotations:
-        reloader.stakater.com/auto: "true"
+        reloader.stakater.com/auto: 'true'
     asserts:
       - equal:
           path: metadata.annotations["reloader.stakater.com/auto"]
-          value: "true"
+          value: 'true'
       - notExists:
           path: spec.template.metadata.annotations["reloader.stakater.com/auto"]
 
@@ -319,13 +319,13 @@ tests:
   - it: keeps env names that look like YAML booleans
     set:
       server.env:
-        "ON": "yes"
+        'ON': 'yes'
     asserts:
       - contains:
           path: spec.template.spec.containers[0].env
           content:
-            name: "ON"
-            value: "yes"
+            name: 'ON'
+            value: 'yes'
 
   - it: passes Kubernetes fields through
     set:
@@ -378,21 +378,21 @@ tests:
 
   - it: requires the database Secret
     set:
-      database.existingSecret: ""
+      database.existingSecret: ''
     asserts:
       - failedTemplate:
           errorPattern: database.existingSecret is required
 
   - it: requires the Redis host
     set:
-      redis.host: ""
+      redis.host: ''
     asserts:
       - failedTemplate:
           errorPattern: redis.host is required
 
   - it: requires the library claim
     set:
-      server.persistence.data.existingClaim: ""
+      server.persistence.data.existingClaim: ''
     asserts:
       - failedTemplate:
           errorPattern: server.persistence.data.existingClaim is required
@@ -440,7 +440,7 @@ tests:
       config:
         oauth:
           enabled: true
-          clientSecret: ""
+          clientSecret: ''
     asserts:
       - hasDocuments:
           count: 1

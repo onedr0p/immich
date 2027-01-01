@@ -14,7 +14,7 @@ tests:
       ingress.enabled: true
       ingress.className: nginx
       ingress.annotations:
-        nginx.ingress.kubernetes.io/proxy-body-size: "0"
+        nginx.ingress.kubernetes.io/proxy-body-size: '0'
       ingress.hosts:
         - host: photos.example.com
           paths:
@@ -30,7 +30,7 @@ tests:
           value: nginx
       - equal:
           path: metadata.annotations["nginx.ingress.kubernetes.io/proxy-body-size"]
-          value: "0"
+          value: '0'
       - equal:
           path: spec.rules[0].host
           value: photos.example.com

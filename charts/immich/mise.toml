@@ -11,6 +11,9 @@ cosign = "3.1.6"
 # renovate: datasource=github-releases depName=helm-unittest/helm-unittest
 HELM_UNITTEST_VERSION = "v1.3.0"
 
+[tasks.install]
+run = "helm plugin list | grep -q '^unittest' || helm plugin install https://github.com/helm-unittest/helm-unittest --version \"$HELM_UNITTEST_VERSION\" --verify=false"
+
 [tasks.generate]
 run = [
   "helm-docs --chart-search-root=. --log-level=warn",
@@ -26,14 +29,27 @@ run = [
 [tasks.lint]
 run = "helm lint . --strict --values ci/lint-values.yaml"
 
-[tasks.unittest-install]
-run = "helm plugin install https://github.com/helm-unittest/helm-unittest --version \"$HELM_UNITTEST_VERSION\" --verify=false"
-
-[tasks.unittest]
+[tasks.test]
 run = "helm unittest ."
+
+[tasks."test-smoke"]
+run = "scripts/smoke.sh"
 
 [tasks.template]
 run = "helm template immich . --values ci/lint-values.yaml"
 
-[tasks.smoke]
-run = "scripts/smoke.sh"
+[tasks.ci-unit]
+run = [
+  { task = ":install" },
+  { task = ":generate-check" },
+  { task = ":lint" },
+  { task = ":test" },
+]
+
+[tasks.checklist]
+run = [
+  { task = ":install" },
+  { task = ":generate" },
+  { task = ":lint" },
+  { task = ":test" },
+]
