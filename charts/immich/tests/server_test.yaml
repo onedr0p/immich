@@ -563,10 +563,42 @@ tests:
             name: IMMICH_MEDIA_LOCATION
             value: /data/photos
 
+  - it: accepts the library folder as a value entry
+    set:
+      server.env:
+        IMMICH_MEDIA_LOCATION:
+          value: /data/photos
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: IMMICH_MEDIA_LOCATION
+            value: /data/photos
+
   - it: refuses a library outside the mounted volume
     set:
       server.env:
         IMMICH_MEDIA_LOCATION: /database
+    asserts:
+      - failedTemplate:
+          errorPattern: server.env.IMMICH_MEDIA_LOCATION must be /data or a folder below it
+
+  - it: refuses a library path that leaves the mounted volume
+    set:
+      server.env:
+        IMMICH_MEDIA_LOCATION: /data/../cache
+    asserts:
+      - failedTemplate:
+          errorPattern: server.env.IMMICH_MEDIA_LOCATION must be /data or a folder below it
+
+  - it: refuses a library path that the chart cannot read
+    set:
+      server.env:
+        IMMICH_MEDIA_LOCATION:
+          valueFrom:
+            configMapKeyRef:
+              name: immich
+              key: location
     asserts:
       - failedTemplate:
           errorPattern: server.env.IMMICH_MEDIA_LOCATION must be /data or a folder below it

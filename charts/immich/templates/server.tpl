@@ -10,7 +10,11 @@
 {{- if not (or .Values.server.persistence.data.existingClaim .Values.server.persistence.data.volume) -}}
 {{- fail "server.persistence.data.existingClaim or server.persistence.data.volume is required: the library mounted at /data" -}}
 {{- end -}}
-{{- if not (regexMatch "^/data(/|$)" (dig "env" "IMMICH_MEDIA_LOCATION" "/data" .Values.server | toString)) -}}
+{{- $location := dig "env" "IMMICH_MEDIA_LOCATION" "/data" .Values.server -}}
+{{- if kindIs "map" $location -}}
+{{- $location = $location.value -}}
+{{- end -}}
+{{- if not (regexMatch "^/data(/|$)" (clean (toString $location))) -}}
 {{- fail "server.env.IMMICH_MEDIA_LOCATION must be /data or a folder below it, because the library is mounted at /data" -}}
 {{- end -}}
 {{ include "immich.serverDeployment" (dict "context" . "component" "server") }}
