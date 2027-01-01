@@ -573,6 +573,43 @@ metrics:
     # @schema
     # -- ServiceMonitor labels.
     labels: {}
+  prometheusRule:
+    # -- Create a Prometheus Operator PrometheusRule with alerts for missing metrics, failing jobs and stuck queues. Requires `metrics.serviceMonitor.enabled`.
+    enabled: false
+    # @schema
+    # type: object
+    # additionalProperties:
+    #   type: string
+    # @schema
+    # -- PrometheusRule labels.
+    labels: {}
+    # @schema
+    # type: object
+    # additionalProperties:
+    #   type: string
+    # @schema
+    # -- PrometheusRule annotations.
+    annotations: {}
+    # @schema
+    # type: object
+    # additionalProperties:
+    #   type: string
+    # @schema
+    # -- Extra labels on every alert rule, for example a routing label for Alertmanager. The labels that a rule sets itself win.
+    additionalRuleLabels: {}
+    # @schema
+    # type: object
+    # additionalProperties:
+    #   type: string
+    # @schema
+    # -- Extra annotations on every alert rule.
+    additionalRuleAnnotations: {}
+    # -- How long the metrics of a pod can be missing before ImmichMetricsMissing fires. An update that migrates the database can take longer.
+    metricsMissingFor: 10m
+    # -- How long more than 10% of the jobs of one type must fail (at least 10 jobs in 15 minutes) before ImmichJobsFailing fires.
+    jobsFailingFor: 10m
+    # -- How long a queue can run jobs without finishing one before ImmichQueueStuck fires. Increase it if the conversion of one video takes longer.
+    queueStuckFor: 2h
   dashboards:
     # -- Create a ConfigMap with a Grafana dashboard for the metrics, labeled `grafana_dashboard: "1"` for the Grafana sidecar of kube-prometheus-stack. Requires `metrics.enabled`.
     enabled: false

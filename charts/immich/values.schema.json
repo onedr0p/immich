@@ -553,6 +553,70 @@
           "title": "enabled",
           "type": "boolean"
         },
+        "prometheusRule": {
+          "additionalProperties": false,
+          "properties": {
+            "additionalRuleAnnotations": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Extra annotations on every alert rule.",
+              "required": [],
+              "title": "additionalRuleAnnotations",
+              "type": "object"
+            },
+            "additionalRuleLabels": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Extra labels on every alert rule, for example a routing label for Alertmanager. The labels that a rule sets itself win.",
+              "required": [],
+              "title": "additionalRuleLabels",
+              "type": "object"
+            },
+            "annotations": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "PrometheusRule annotations.",
+              "required": [],
+              "title": "annotations",
+              "type": "object"
+            },
+            "enabled": {
+              "description": "Create a Prometheus Operator PrometheusRule with alerts for missing metrics, failing jobs and stuck queues. Requires `metrics.serviceMonitor.enabled`.",
+              "title": "enabled",
+              "type": "boolean"
+            },
+            "jobsFailingFor": {
+              "description": "How long more than 10% of the jobs of one type must fail (at least 10 jobs in 15 minutes) before ImmichJobsFailing fires.",
+              "title": "jobsFailingFor",
+              "type": "string"
+            },
+            "labels": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "PrometheusRule labels.",
+              "required": [],
+              "title": "labels",
+              "type": "object"
+            },
+            "metricsMissingFor": {
+              "description": "How long the metrics of a pod can be missing before ImmichMetricsMissing fires. An update that migrates the database can take longer.",
+              "title": "metricsMissingFor",
+              "type": "string"
+            },
+            "queueStuckFor": {
+              "description": "How long a queue can run jobs without finishing one before ImmichQueueStuck fires. Increase it if the conversion of one video takes longer.",
+              "title": "queueStuckFor",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "prometheusRule",
+          "type": "object"
+        },
         "serviceMonitor": {
           "additionalProperties": false,
           "properties": {

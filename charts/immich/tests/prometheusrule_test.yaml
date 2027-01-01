@@ -1,0 +1,156 @@
+suite: prometheusrule
+templates:
+  - prometheusrule.tpl
+values:
+  - ../ci/lint-values.yaml
+set:
+  metrics.enabled: true
+  metrics.serviceMonitor.enabled: true
+tests:
+  - it: renders nothing by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders the metrics and jobs groups
+    set:
+      metrics.prometheusRule.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: PrometheusRule
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-immich
+      - lengthEqual:
+          path: spec.groups
+          count: 2
+      - equal:
+          path: spec.groups[0].name
+          value: immich.metrics
+      - lengthEqual:
+          path: spec.groups[0].rules
+          count: 1
+      - equal:
+          path: spec.groups[0].rules[0].alert
+          value: ImmichMetricsMissing
+      - equal:
+          path: spec.groups[0].rules[0].expr
+          value: absent(up{namespace="NAMESPACE", job="RELEASE-NAME-immich-server-metrics"} == 1)
+      - equal:
+          path: spec.groups[0].rules[0].for
+          value: 10m
+      - equal:
+          path: spec.groups[0].rules[0].labels
+          value:
+            severity: critical
+            namespace: NAMESPACE
+            job: RELEASE-NAME-immich-server-metrics
+      - equal:
+          path: spec.groups[1].name
+          value: immich.jobs
+      - equal:
+          path: spec.groups[1].rules[0].alert
+          value: ImmichJobsFailing
+      - equal:
+          path: spec.groups[1].rules[0].for
+          value: 10m
+      - equal:
+          path: spec.groups[1].rules[0].labels.severity
+          value: warning
+      - matchRegex:
+          path: spec.groups[1].rules[0].annotations.summary
+          pattern: '\{\{ \$labels.name \}\} jobs in \{\{ \$labels.namespace \}\} fail'
+      - equal:
+          path: spec.groups[1].rules[1].alert
+          value: ImmichQueueStuck
+      - equal:
+          path: spec.groups[1].rules[1].for
+          value: 2h
+      - equal:
+          path: spec.groups[1].rules[1].labels.severity
+          value: warning
+
+  - it: watches the background job pod if it runs on its own
+    set:
+      metrics.prometheusRule.enabled: true
+      microservices.enabled: true
+    asserts:
+      - lengthEqual:
+          path: spec.groups[0].rules
+          count: 2
+      - equal:
+          path: spec.groups[0].rules[1].expr
+          value: absent(up{namespace="NAMESPACE", job="RELEASE-NAME-immich-microservices-metrics"} == 1)
+      - equal:
+          path: spec.groups[0].rules[1].labels.job
+          value: RELEASE-NAME-immich-microservices-metrics
+
+  - it: puts the extra labels and annotations on every rule, with the labels of the rule winning
+    set:
+      metrics.prometheusRule.enabled: true
+      metrics.prometheusRule.labels:
+        release: prometheus
+      metrics.prometheusRule.annotations:
+        team: photos
+      metrics.prometheusRule.additionalRuleLabels:
+        severity: info
+        cluster: home
+      metrics.prometheusRule.additionalRuleAnnotations:
+        runbook_url: https://example.com/immich
+    asserts:
+      - equal:
+          path: metadata.labels.release
+          value: prometheus
+      - equal:
+          path: metadata.annotations.team
+          value: photos
+      - equal:
+          path: spec.groups[0].rules[0].labels
+          value:
+            severity: critical
+            namespace: NAMESPACE
+            job: RELEASE-NAME-immich-server-metrics
+            cluster: home
+      - equal:
+          path: spec.groups[1].rules[0].labels
+          value:
+            severity: warning
+            cluster: home
+      - equal:
+          path: spec.groups[1].rules[1].labels
+          value:
+            severity: warning
+            cluster: home
+      - equal:
+          path: spec.groups[0].rules[0].annotations.runbook_url
+          value: https://example.com/immich
+      - equal:
+          path: spec.groups[1].rules[1].annotations.runbook_url
+          value: https://example.com/immich
+
+  - it: takes the wait periods from values
+    set:
+      metrics.prometheusRule.enabled: true
+      metrics.prometheusRule.metricsMissingFor: 30m
+      metrics.prometheusRule.jobsFailingFor: 1h
+      metrics.prometheusRule.queueStuckFor: 12h
+    asserts:
+      - equal:
+          path: spec.groups[0].rules[0].for
+          value: 30m
+      - equal:
+          path: spec.groups[1].rules[0].for
+          value: 1h
+      - equal:
+          path: spec.groups[1].rules[1].for
+          value: 12h
+
+  - it: requires the ServiceMonitor
+    set:
+      metrics.serviceMonitor.enabled: false
+      metrics.prometheusRule.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: metrics.prometheusRule.enabled requires metrics.serviceMonitor.enabled

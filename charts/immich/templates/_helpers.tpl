@@ -53,6 +53,10 @@ app.kubernetes.io/name: {{ include "immich.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
+{{- define "immich.alertRuleLabels" -}}
+{{- toYaml (merge .labels .context.Values.metrics.prometheusRule.additionalRuleLabels) }}
+{{- end }}
+
 {{- define "immich.image" -}}
 {{- $image := .image -}}
 {{- $tag := $image.tag | default .context.Chart.AppVersion -}}

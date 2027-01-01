@@ -271,6 +271,16 @@ Set `metrics.enabled` to expose the server's Prometheus metrics on ports 8081 (a
 
 Set `metrics.dashboards.enabled` to create a ConfigMap with a Grafana dashboard. It shows the version, users, background jobs, machine learning, database and storage calls, CPU and memory. The Grafana sidecar of kube-prometheus-stack imports it. If you use the Grafana Operator, also set `metrics.dashboards.grafanaOperator.enabled` and the labels of your Grafana in `metrics.dashboards.grafanaOperator.matchLabels`. Without the chart, import `dashboards/immich.json` into Grafana yourself.
 
+Set `metrics.prometheusRule.enabled` to create a Prometheus Operator PrometheusRule with these alerts. It requires `metrics.serviceMonitor.enabled`.
+
+| Alert | Fires when | Severity | Wait |
+| --- | --- | --- | --- |
+| `ImmichMetricsMissing` | Prometheus receives no metrics from the server pod or the [background job](#background-jobs) pod. | critical | `metricsMissingFor`, 10m |
+| `ImmichJobsFailing` | More than 10% of the jobs of one type fail, with at least 10 jobs in 15 minutes. Skipped jobs do not count. | warning | `jobsFailingFor`, 10m |
+| `ImmichQueueStuck` | A queue runs jobs and finishes none of them. | warning | `queueStuckFor`, 2h |
+
+`ImmichQueueStuck` leaves out the storage template migration and the integrity checks, because one of their jobs can run for hours. `additionalRuleLabels` adds labels to every rule, for example to route the alerts in Alertmanager, and `additionalRuleAnnotations` adds annotations.
+
 ## Network policies
 
 Set `networkPolicy.enabled` to limit the traffic of the server, background job and machine learning pods. Any client can then reach the server ports. The [background job](#background-jobs) pod accepts traffic only on its metrics port. Only the server, the background job pod and the `helm test` pod can reach machine learning. All of these pods can reach the cluster's DNS and the TCP ports in `networkPolicy.egressPorts` at any address. The default port, 443, covers model downloads, the version check, OAuth and webhooks. The server and the background job pod can also reach PostgreSQL, the Redis-compatible server and machine learning.
@@ -426,6 +436,14 @@ If you deployed Immich with the bjw-s app-template chart, follow the same steps,
 | metrics.dashboards.labels | object | `{}` | ConfigMap labels. |
 | metrics.dashboards.namespace | string | `""` | Namespace of the dashboard objects. Empty uses the release namespace. |
 | metrics.enabled | bool | `false` | Expose the server's Prometheus metrics on ports 8081 (api) and 8082 (microservices) through a metrics Service. |
+| metrics.prometheusRule.additionalRuleAnnotations | object | `{}` | Extra annotations on every alert rule. |
+| metrics.prometheusRule.additionalRuleLabels | object | `{}` | Extra labels on every alert rule, for example a routing label for Alertmanager. The labels that a rule sets itself win. |
+| metrics.prometheusRule.annotations | object | `{}` | PrometheusRule annotations. |
+| metrics.prometheusRule.enabled | bool | `false` | Create a Prometheus Operator PrometheusRule with alerts for missing metrics, failing jobs and stuck queues. Requires `metrics.serviceMonitor.enabled`. |
+| metrics.prometheusRule.jobsFailingFor | string | `"10m"` | How long more than 10% of the jobs of one type must fail (at least 10 jobs in 15 minutes) before ImmichJobsFailing fires. |
+| metrics.prometheusRule.labels | object | `{}` | PrometheusRule labels. |
+| metrics.prometheusRule.metricsMissingFor | string | `"10m"` | How long the metrics of a pod can be missing before ImmichMetricsMissing fires. An update that migrates the database can take longer. |
+| metrics.prometheusRule.queueStuckFor | string | `"2h"` | How long a queue can run jobs without finishing one before ImmichQueueStuck fires. Increase it if the conversion of one video takes longer. |
 | metrics.serviceMonitor.enabled | bool | `false` | Create a Prometheus Operator ServiceMonitor for the metrics Service. Requires `metrics.enabled`. |
 | metrics.serviceMonitor.interval | string | `"30s"` | Scrape interval. |
 | metrics.serviceMonitor.labels | object | `{}` | ServiceMonitor labels. |
