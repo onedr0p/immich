@@ -211,6 +211,84 @@ jobs:
       build-args: |
         DEVICE=cpu
 
+  chart-smoke-test:
+    name: Smoke Test Helm Chart with Commit Images
+    needs: [pre-job, machine-learning, retag_ml, server, retag_server]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (needs.server.result == 'success' || needs.machine-learning.result == 'success') && github.event_name != 'release' && !github.event.pull_request.head.repo.fork && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.base_ref, 'release/') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - id: token
+        uses: immich-app/devtools/actions/create-workflow-token@f57efd0cf8c0f7724404c0039ed70ba5a4e089a6 # create-workflow-token-action-v3.1.1
+        with:
+          client-id: ${{ secrets.PUSH_O_MATIC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PUSH_O_MATIC_APP_KEY }}
+          permission-contents: read
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          token: ${{ steps.token.outputs.token }}
+
+      - name: Setup Mise
+        uses: immich-app/devtools/actions/use-mise@e92a4508ccceb1df90266909c3d6a11346af1ca3 # use-mise-action-v3.2.5
+        with:
+          github_token: ${{ steps.token.outputs.token }}
+          working_directory: ./charts/immich
+
+      - name: Run smoke test
+        env:
+          IMMICH_SMOKE_TAG: commit-${{ github.event.pull_request.head.sha || github.sha }}
+        run: mise //charts/immich:test-smoke
+
+  chart-preview:
+    name: Publish Helm Chart Preview
+    needs: [pre-job, machine-learning, retag_ml, server, retag_server]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && github.event_name != 'release' && !github.event.pull_request.head.repo.fork && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.base_ref, 'release/') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      TAG: commit-${{ github.event.pull_request.head.sha || github.sha }}
+    defaults:
+      run:
+        working-directory: ./charts/immich
+    steps:
+      - id: token
+        uses: immich-app/devtools/actions/create-workflow-token@f57efd0cf8c0f7724404c0039ed70ba5a4e089a6 # create-workflow-token-action-v3.1.1
+        with:
+          client-id: ${{ secrets.PUSH_O_MATIC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PUSH_O_MATIC_APP_KEY }}
+          permission-contents: read
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          token: ${{ steps.token.outputs.token }}
+
+      - name: Setup Mise
+        uses: immich-app/devtools/actions/use-mise@e92a4508ccceb1df90266909c3d6a11346af1ca3 # use-mise-action-v3.2.5
+        with:
+          github_token: ${{ steps.token.outputs.token }}
+          working_directory: ./charts/immich
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Package the chart
+        run: helm package . --version "0.0.0-${TAG}" --app-version "${TAG}"
+
+      - name: Push the chart
+        run: helm push "immich-0.0.0-${TAG}.tgz" "oci://${GHCR_NAMESPACE}/charts/preview"
+
   chart:
     name: Publish Helm Chart
     needs: [pre-job, machine-learning, server]
