@@ -21,8 +21,11 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].image
           value: ghcr.io/immich-app/immich-machine-learning:v1.2.3
-      - notExists:
+      - equal:
           path: spec.template.spec.containers[0].env
+          value:
+            - name: IMMICH_PORT
+              value: '3003'
       - contains:
           path: spec.template.spec.volumes
           content:
@@ -36,22 +39,22 @@ tests:
       - hasDocuments:
           count: 0
 
-  - it: appends the variant to the tag and ignores the digest
+  - it: appends the variant to the tag
+    set:
+      machineLearning.image.variant: cuda
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/immich-app/immich-machine-learning:v1.2.3-cuda
+
+  - it: pins the digest of a variant
     set:
       machineLearning.image.variant: cuda
       machineLearning.image.digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
     asserts:
       - equal:
           path: spec.template.spec.containers[0].image
-          value: ghcr.io/immich-app/immich-machine-learning:v1.2.3-cuda
-
-  - it: pins the digest with the default tag and no variant
-    set:
-      machineLearning.image.digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
-    asserts:
-      - equal:
-          path: spec.template.spec.containers[0].image
-          value: ghcr.io/immich-app/immich-machine-learning:v1.2.3@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          value: ghcr.io/immich-app/immich-machine-learning:v1.2.3-cuda@sha256:0000000000000000000000000000000000000000000000000000000000000000
 
   - it: mounts a cache claim
     set:
@@ -84,6 +87,14 @@ tests:
       - equal:
           path: spec.template.spec.runtimeClassName
           value: nvidia
+
+  - it: refuses another port
+    set:
+      machineLearning.env:
+        IMMICH_PORT: 8080
+    asserts:
+      - failedTemplate:
+          errorPattern: machineLearning.env.IMMICH_PORT is set by the chart
 
   - it: refuses a pod label the chart sets
     set:

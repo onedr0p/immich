@@ -56,13 +56,12 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- define "immich.image" -}}
 {{- $image := .image -}}
 {{- $tag := $image.tag | default .context.Chart.AppVersion -}}
-{{- $variant := $image.variant | default "" -}}
-{{- if $variant -}}
-{{- $tag = printf "%s-%s" $tag $variant -}}
+{{- with $image.variant -}}
+{{- $tag = printf "%s-%s" $tag . -}}
 {{- end -}}
 {{- $ref := printf "%s:%s" $image.repository $tag -}}
-{{- if and $image.digest (not $image.tag) (not $variant) -}}
-{{- $ref = printf "%s@%s" $ref $image.digest -}}
+{{- with $image.digest -}}
+{{- $ref = printf "%s@%s" $ref . -}}
 {{- end -}}
 {{- $ref -}}
 {{- end }}
@@ -118,6 +117,8 @@ app.kubernetes.io/instance: {{ .Release.Name }}
       name: {{ $root.Values.redis.existingSecret | quote }}
       key: {{ $root.Values.redis.key | quote }}
 {{- end }}
+- name: IMMICH_PORT
+  value: "2283"
 {{- if include "immich.hasConfigFile" $root }}
 - name: IMMICH_CONFIG_FILE
   value: /config/config.yaml
@@ -129,20 +130,22 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- if $root.Values.metrics.enabled }}
 - name: IMMICH_TELEMETRY_INCLUDE
   value: all
+- name: IMMICH_API_METRICS_PORT
+  value: "8081"
+- name: IMMICH_MICROSERVICES_METRICS_PORT
+  value: "8082"
 {{- end }}
-{{- if eq .component "microservices" }}
-- name: IMMICH_WORKERS_EXCLUDE
-  value: api
-{{- else if $root.Values.microservices.enabled }}
+{{- if $root.Values.microservices.enabled }}
 - name: IMMICH_WORKERS_INCLUDE
-  value: api
+  value: {{ ternary "api" "" (eq .component "server") | quote }}
+- name: IMMICH_WORKERS_EXCLUDE
+  value: {{ ternary "" "api" (eq .component "server") | quote }}
 {{- end }}
 {{- end }}
 
 {{- define "immich.env" -}}
-{{- $reserved := .reserved | default list -}}
 {{- range $name, $value := .env }}
-{{- range $reserved }}
+{{- range $.reserved }}
 {{- if eq .name $name }}
 {{- fail (printf "%s.env.%s is set by the chart from its other values" $.component $name) }}
 {{- end }}

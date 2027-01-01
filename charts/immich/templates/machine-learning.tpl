@@ -63,10 +63,9 @@ spec:
           securityContext:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- with include "immich.env" (dict "env" $ml.env "component" "machineLearning") | fromYamlArray }}
+          {{- $mlEnv := list (dict "name" "IMMICH_PORT" "value" "3003") }}
           env:
-            {{- toYaml . | nindent 12 }}
-          {{- end }}
+            {{- concat $mlEnv (include "immich.env" (dict "env" $ml.env "reserved" $mlEnv "component" "machineLearning") | fromYamlArray) | toYaml | nindent 12 }}
           {{- with $ml.envFrom }}
           envFrom:
             {{- toYaml . | nindent 12 }}

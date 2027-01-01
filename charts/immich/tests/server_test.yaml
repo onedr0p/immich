@@ -144,14 +144,14 @@ tests:
           path: spec.template.spec.containers[0].image
           value: ghcr.io/immich-app/immich-server:v1.2.3@sha256:0000000000000000000000000000000000000000000000000000000000000000
 
-  - it: ignores the digest when the tag is set
+  - it: pins the digest with a tag
     set:
       server.image.tag: main
       server.image.digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
     asserts:
       - equal:
           path: spec.template.spec.containers[0].image
-          value: ghcr.io/immich-app/immich-server:main
+          value: ghcr.io/immich-app/immich-server:main@sha256:0000000000000000000000000000000000000000000000000000000000000000
 
   - it: mounts the config file and rolls the pod when it changes
     set:
@@ -170,9 +170,9 @@ tests:
             name: config
             configMap:
               name: RELEASE-NAME-immich-config
-      - matchRegex:
+      - equal:
           path: spec.template.metadata.annotations["checksum/config"]
-          pattern: ^[0-9a-f]{64}$
+          value: b46f276af1120062961d15b17d295385681006c785b7e6c01a072ffa4e775a88
 
   - it: mounts an existing ConfigMap without a checksum
     set:
@@ -225,6 +225,16 @@ tests:
             name: IMMICH_TELEMETRY_INCLUDE
             value: all
       - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: IMMICH_API_METRICS_PORT
+            value: '8081'
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: IMMICH_MICROSERVICES_METRICS_PORT
+            value: '8082'
+      - contains:
           path: spec.template.spec.containers[0].ports
           content:
             name: api-metrics
@@ -247,6 +257,11 @@ tests:
           content:
             name: IMMICH_WORKERS_INCLUDE
             value: api
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: IMMICH_WORKERS_EXCLUDE
+            value: ''
       - equal:
           path: spec.template.spec.containers[0].ports
           value:
@@ -432,6 +447,27 @@ tests:
       - failedTemplate:
           errorPattern: "additional properties 'name' not allowed"
 
+  - it: refuses an empty env map
+    set:
+      server.env:
+        CUSTOM: {}
+    asserts:
+      - failedTemplate:
+          errorPattern: 'minProperties: got 0, want 1'
+
+  - it: refuses an env map with both a value and a source
+    set:
+      server.env:
+        CUSTOM:
+          value: a
+          valueFrom:
+            secretKeyRef:
+              name: immich-env
+              key: custom
+    asserts:
+      - failedTemplate:
+          errorPattern: 'maxProperties: got 2, want 1'
+
   - it: requires the database Secret
     set:
       database.existingSecret: ''
@@ -462,6 +498,75 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: server.persistence.data.existingClaim and server.persistence.data.volume are mutually exclusive
+
+  - it: refuses a library volume without a source
+    set:
+      server.persistence.data.existingClaim: ''
+      server.persistence.data.volume:
+        nfs: null
+    asserts:
+      - failedTemplate:
+          errorPattern: got null, want object
+
+  - it: refuses a library volume with an unknown source
+    set:
+      server.persistence.data.existingClaim: ''
+      server.persistence.data.volume:
+        nsf:
+          server: nas.example.com
+          path: /photos
+    asserts:
+      - failedTemplate:
+          errorPattern: value must be one of
+
+  - it: refuses a library volume with two sources
+    set:
+      server.persistence.data.existingClaim: ''
+      server.persistence.data.volume:
+        hostPath:
+          path: /photos
+        nfs:
+          server: nas.example.com
+          path: /photos
+    asserts:
+      - failedTemplate:
+          errorPattern: 'maxProperties: got 2, want 1'
+
+  - it: refuses a library volume with a name
+    set:
+      server.persistence.data.existingClaim: ''
+      server.persistence.data.volume:
+        name: photos
+    asserts:
+      - failedTemplate:
+          errorPattern: value must be one of
+
+  - it: accepts a library in a folder of the mounted volume
+    set:
+      server.env:
+        IMMICH_MEDIA_LOCATION: /data/photos
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: IMMICH_MEDIA_LOCATION
+            value: /data/photos
+
+  - it: refuses a library outside the mounted volume
+    set:
+      server.env:
+        IMMICH_MEDIA_LOCATION: /database
+    asserts:
+      - failedTemplate:
+          errorPattern: server.env.IMMICH_MEDIA_LOCATION must be /data or a folder below it
+
+  - it: refuses another port
+    set:
+      server.env:
+        IMMICH_PORT: 8080
+    asserts:
+      - failedTemplate:
+          errorPattern: server.env.IMMICH_PORT is set by the chart
 
   - it: refuses a variable the chart sets
     set:

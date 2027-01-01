@@ -46,3 +46,20 @@ tests:
       - equal:
           path: spec.tls[0].secretName
           value: photos-tls
+
+  - it: routes every path of a host without paths
+    set:
+      ingress.enabled: true
+      ingress.hosts:
+        - host: photos.example.com
+    asserts:
+      - equal:
+          path: spec.rules[0].http.paths
+          value:
+            - path: /
+              pathType: Prefix
+              backend:
+                service:
+                  name: RELEASE-NAME-immich-server
+                  port:
+                    name: http

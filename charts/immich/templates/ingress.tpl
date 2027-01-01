@@ -24,7 +24,7 @@ spec:
     - host: {{ .host | quote }}
       http:
         paths:
-          {{- range .paths }}
+          {{- range .paths | default (list (dict "path" "/")) }}
           - path: {{ .path }}
             pathType: {{ .pathType | default "Prefix" }}
             backend:

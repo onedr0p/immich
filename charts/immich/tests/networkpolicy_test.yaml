@@ -455,7 +455,65 @@ tests:
               protocol: TCP
         documentIndex: 1
 
-  - it: adds the extra egress rules as a standard NetworkPolicy in every flavor
+  - it: adds the extra egress rules as a standard NetworkPolicy in the default flavor
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.type: default
+      networkPolicy.extraEgress:
+        - to:
+            - ipBlock:
+                cidr: 192.168.1.10/32
+          ports:
+            - port: 587
+              protocol: TCP
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-immich-extra-egress
+    asserts:
+      - isAPIVersion:
+          of: networking.k8s.io/v1
+      - equal:
+          path: spec.podSelector.matchLabels
+          value:
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/name: immich
+      - equal:
+          path: spec.policyTypes
+          value: [Egress]
+      - equal:
+          path: spec.egress[0].ports[0].port
+          value: 587
+
+  - it: adds the extra egress rules as a standard NetworkPolicy in the Cilium flavor
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.type: cilium
+      networkPolicy.extraEgress:
+        - to:
+            - ipBlock:
+                cidr: 192.168.1.10/32
+          ports:
+            - port: 587
+              protocol: TCP
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-immich-extra-egress
+    asserts:
+      - isAPIVersion:
+          of: networking.k8s.io/v1
+      - equal:
+          path: spec.podSelector.matchLabels
+          value:
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/name: immich
+      - equal:
+          path: spec.policyTypes
+          value: [Egress]
+      - equal:
+          path: spec.egress[0].ports[0].port
+          value: 587
+
+  - it: adds the extra egress rules as a standard NetworkPolicy in the Calico flavor
     set:
       networkPolicy.enabled: true
       networkPolicy.type: calico
@@ -466,13 +524,12 @@ tests:
           ports:
             - port: 587
               protocol: TCP
-    documentIndex: 2
+    documentSelector:
+      path: metadata.name
+      value: RELEASE-NAME-immich-extra-egress
     asserts:
       - isAPIVersion:
           of: networking.k8s.io/v1
-      - equal:
-          path: metadata.name
-          value: RELEASE-NAME-immich-extra-egress
       - equal:
           path: spec.podSelector.matchLabels
           value:

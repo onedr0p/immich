@@ -252,14 +252,6 @@ jobs:
           username: ${{ github.repository_owner }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Pin the released image digests
-        run: |
-          SERVER_DIGEST=$(docker buildx imagetools inspect "${GHCR_NAMESPACE}/immich-server:${TAG}" --format '{{.Manifest.Digest}}')
-          ML_DIGEST=$(docker buildx imagetools inspect "${GHCR_NAMESPACE}/immich-machine-learning:${TAG}" --format '{{.Manifest.Digest}}')
-          [[ "${SERVER_DIGEST}" == sha256:* && "${ML_DIGEST}" == sha256:* ]] || { echo "could not read the image digests" >&2; exit 1; }
-          export SERVER_DIGEST ML_DIGEST
-          yq -i '.server.image.digest = strenv(SERVER_DIGEST) | .machineLearning.image.digest = strenv(ML_DIGEST)' values.yaml
-
       - name: Package the chart
         run: helm package . --version "${TAG#v}" --app-version "${TAG}"
 

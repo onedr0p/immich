@@ -7,5 +7,6 @@ Open https://{{ first .Values.httpRoute.hostnames }} to create the first admin a
 {{- else }}
 Route traffic to {{ include "immich.serverName" . }}.{{ .Release.Namespace }}.svc:{{ .Values.server.service.port }}, then open it to create the first admin account.
 {{- end }}
+Until that account exists, anyone who can reach Immich can create it.
 
 Run `helm test {{ .Release.Name }} -n {{ .Release.Namespace }}` to check that the server{{ if .Values.machineLearning.enabled }} and machine learning answer{{ else }} answers{{ end }}.

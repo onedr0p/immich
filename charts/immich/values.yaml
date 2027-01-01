@@ -8,7 +8,7 @@ server:
     repository: ghcr.io/immich-app/immich-server
     # -- Image tag. Empty uses the chart's appVersion.
     tag: ''
-    # -- Image digest. Used only with the default tag. The release pipeline fills it in.
+    # -- Image digest. Empty uses the tag alone. A digest overrides the tag, so update it with every upgrade.
     digest: ''
     # -- Image pull policy.
     pullPolicy: IfNotPresent
@@ -32,10 +32,13 @@ server:
       existingClaim: ''
       # @schema
       # type: object
-      # additionalProperties: true
-      # properties: {}
+      # maxProperties: 1
+      # propertyNames:
+      #   enum: [awsElasticBlockStore, azureDisk, azureFile, cinder, csi, emptyDir, ephemeral, fc, flexVolume, gcePersistentDisk, hostPath, iscsi, nfs, persistentVolumeClaim, portworxVolume, vsphereVolume]
+      # additionalProperties:
+      #   type: object
       # @schema
-      # -- Volume mounted at `/data` instead of a claim, in the format of a pod volume without its `name`, for example `nfs` with `server` and `path`.
+      # -- Volume mounted at `/data` instead of a claim, in the format of a pod volume without its `name`, for example `nfs` with `server` and `path`. Kubernetes deletes an `emptyDir` or `ephemeral` volume, and your library, together with the pod.
       volume: {}
     cache:
       # -- Existing PersistentVolumeClaim mounted at `/cache`, which holds downloaded data that must persist. Empty uses an emptyDir.
@@ -46,6 +49,8 @@ server:
   #   anyOf:
   #     - type: [string, number, boolean]
   #     - type: object
+  #       minProperties: 1
+  #       maxProperties: 1
   #       properties:
   #         value:
   #           type: string
@@ -323,7 +328,7 @@ machineLearning:
     # @schema
     # -- Hardware acceleration variant, appended to the tag.
     variant: ''
-    # -- Image digest. Used only with the default tag and no variant. The release pipeline fills it in.
+    # -- Image digest. Empty uses the tag alone. A digest overrides the tag and the variant, so use the digest of the variant's image and update it with every upgrade.
     digest: ''
     # -- Image pull policy.
     pullPolicy: IfNotPresent
@@ -351,6 +356,8 @@ machineLearning:
   #   anyOf:
   #     - type: [string, number, boolean]
   #     - type: object
+  #       minProperties: 1
+  #       maxProperties: 1
   #       properties:
   #         value:
   #           type: string
@@ -358,7 +365,7 @@ machineLearning:
   #           type: object
   #       additionalProperties: false
   # @schema
-  # -- Environment variables of the machine learning container, keyed by name. A value is a string, or a map with `value` or `valueFrom`.
+  # -- Environment variables of the machine learning container, keyed by name. A value is a string, or a map with `value` or `valueFrom`. The variables that the chart sets are refused.
   env: {}
   # @schema
   # type: array
@@ -593,7 +600,7 @@ ingress:
   #           path: { type: string }
   #           pathType: { type: string }
   # @schema
-  # -- Ingress hosts and their paths.
+  # -- Ingress hosts and their paths. A host without paths routes `/`.
   hosts:
     - host: immich.example.com
       paths:

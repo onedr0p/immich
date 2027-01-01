@@ -32,7 +32,13 @@ server:
       existingClaim: immich-library
 ```
 
-Wait for the server to become ready, then open it to create the first admin account. On the first start, the server runs database migrations before it answers, which can take a few minutes. Run `helm test immich -n immich` to check that the server and machine learning answer.
+Wait for the server to become ready. On the first start, the server runs database migrations before it answers, which can take a few minutes. Run `helm test immich -n immich` to check that the server and machine learning answer.
+
+Then create the admin account. Until it exists, anyone who can reach Immich can create it. If your Ingress or HTTPRoute is public, create the account before you enable the route. Forward a port to the server and open `http://localhost:2283`:
+
+```sh
+kubectl -n immich port-forward service/immich-server 2283:2283
+```
 
 ## PostgreSQL with CloudNativePG
 
@@ -157,9 +163,9 @@ Set `redis.host` to `valkey`. Valkey keeps the job queues inside its container, 
 | `/cache` | server | `server.persistence.cache.existingClaim` | emptyDir |
 | `/cache` | machine learning | `machineLearning.persistence.cache.existingClaim` | emptyDir, so models download again after every restart |
 
-The chart creates no claims, so `helm uninstall` never deletes your library. Both pods run as user and group 1000, and `fsGroup` lets them write to a new volume. Kubernetes changes the ownership of a volume's files only when the volume's root directory does not match (`fsGroupChangePolicy: OnRootMismatch`). Even so, the first mount of a large library owned by another user can take a long time. Some storage drivers, such as many NFS drivers, ignore `fsGroup`. On those, give user 1000 access to the share yourself.
+The chart creates no claims, so `helm uninstall` does not delete a library on an existing claim or an NFS share. Both pods run as user and group 1000, and `fsGroup` lets them write to a new volume. Kubernetes changes the ownership of a volume's files only when the volume's root directory does not match (`fsGroupChangePolicy: OnRootMismatch`). Even so, the first mount of a large library owned by another user can take a long time. Some storage drivers, such as many NFS drivers, ignore `fsGroup`. On those, give user 1000 access to the share yourself.
 
-To mount the library without a claim, set `server.persistence.data.volume` to any Kubernetes volume, for example an NFS share:
+To mount the library without a claim, set `server.persistence.data.volume` to one writable Kubernetes volume, for example an NFS share:
 
 ```yaml
 server:
@@ -170,6 +176,8 @@ server:
           server: nas.example.com
           path: /photos
 ```
+
+Use an `emptyDir` or `ephemeral` volume only for a test. Kubernetes deletes the volume together with the pod, and your photos with it.
 
 The Deployments use the `Recreate` strategy by default. An upgrade stops the old pod before it starts the new one, so two pods never mount a ReadWriteOnce claim at the same time.
 
@@ -243,7 +251,7 @@ server:
           key: client-secret
 ```
 
-A ConfigMap is plain text, so the chart refuses `oauth.clientSecret`, `notifications.smtp.transport.password` and `notifications.apprise.password` in `config`. Set each one as an `IMMICH_CONFIG_*` variable in `server.env` from a Secret instead. Every setting has a variable: `IMMICH_CONFIG_` followed by its path in upper snake case. A variable overrides the config file. The chart also refuses variables in `server.env` that it sets itself, such as `DB_URL`.
+A ConfigMap is plain text, so the chart refuses `oauth.clientSecret`, `notifications.smtp.transport.password` and `notifications.apprise.password` in `config`. Set each one as an `IMMICH_CONFIG_*` variable in `server.env` from a Secret instead. Every setting has a variable: `IMMICH_CONFIG_` followed by its path in upper snake case. A variable overrides the config file. The chart also refuses variables in `server.env` that it sets itself, such as `DB_URL` and `IMMICH_PORT`.
 
 To manage the file yourself, put it under the `config.yaml` key of a ConfigMap and set `existingConfigMap`. A change to that ConfigMap restarts nothing. Restart the server with `kubectl rollout restart deployment/immich-server`.
 
@@ -303,7 +311,9 @@ networkPolicy:
 
 ## Upgrades and going back
 
-Back up the database before every upgrade. The server runs database migrations when it starts, and older releases cannot run on a migrated database. Rolling back the chart does not undo the migrations, so going back means restoring the database backup taken before the upgrade, for example with CloudNativePG's recovery. Read the [release notes](https://github.com/immich-app/immich/releases) before a major upgrade.
+Back up the database before every upgrade. The server runs database migrations when it starts, and older releases cannot run on a migrated database. Rolling back the chart does not undo the migrations, so going back means restoring the database backup taken before the upgrade, for example with CloudNativePG's recovery. The restored database does not know the photos that you uploaded after the backup, and it still lists the photos that you deleted after it. See [Backup and Restore](https://docs.immich.app/administration/backup-and-restore). Read the [release notes](https://github.com/immich-app/immich/releases) before a major upgrade.
+
+Pass your values file to every `helm upgrade`, or use `--reset-then-reuse-values`. Do not use `--reuse-values`, because it also keeps the default values of the old chart version.
 
 ## Moving from immich-charts
 
@@ -369,14 +379,14 @@ If you deployed Immich with the bjw-s app-template chart, follow the same steps,
 | ingress.annotations | object | `{}` | Ingress annotations. |
 | ingress.className | string | `""` | IngressClass name. |
 | ingress.enabled | bool | `false` | Expose the server through an Ingress. |
-| ingress.hosts | list | `[{"host":"immich.example.com","paths":[{"path":"/","pathType":"Prefix"}]}]` | Ingress hosts and their paths. |
+| ingress.hosts | list | `[{"host":"immich.example.com","paths":[{"path":"/","pathType":"Prefix"}]}]` | Ingress hosts and their paths. A host without paths routes `/`. |
 | ingress.tls | list | `[]` | Ingress TLS configuration. |
 | machineLearning.affinity | object | `{}` | Affinity. |
 | machineLearning.annotations | object | `{}` | Deployment annotations, for example `reloader.stakater.com/auto: "true"` to restart the pods when a Secret they read changes. |
 | machineLearning.enabled | bool | `true` | Run the machine learning service. When disabled, set `config.machineLearning` to point to another instance or to turn machine learning off. |
-| machineLearning.env | object | `{}` | Environment variables of the machine learning container, keyed by name. A value is a string, or a map with `value` or `valueFrom`. |
+| machineLearning.env | object | `{}` | Environment variables of the machine learning container, keyed by name. A value is a string, or a map with `value` or `valueFrom`. The variables that the chart sets are refused. |
 | machineLearning.envFrom | list | `[]` | Secrets and ConfigMaps loaded as environment variables. |
-| machineLearning.image.digest | string | `""` | Image digest. Used only with the default tag and no variant. The release pipeline fills it in. |
+| machineLearning.image.digest | string | `""` | Image digest. Empty uses the tag alone. A digest overrides the tag and the variant, so use the digest of the variant's image and update it with every upgrade. |
 | machineLearning.image.pullPolicy | string | `"IfNotPresent"` | Image pull policy. |
 | machineLearning.image.repository | string | `"ghcr.io/immich-app/immich-machine-learning"` | Machine learning image repository. |
 | machineLearning.image.tag | string | `""` | Image tag. Empty uses the chart's appVersion. |
@@ -443,7 +453,7 @@ If you deployed Immich with the bjw-s app-template chart, follow the same steps,
 | server.annotations | object | `{}` | Deployment annotations, for example `reloader.stakater.com/auto: "true"` to restart the pods when a Secret they read changes. |
 | server.env | object | `{}` | Environment variables of the server container, keyed by name. A value is a string, or a map with `value` or `valueFrom`. The variables that the chart sets are refused. |
 | server.envFrom | list | `[]` | Secrets and ConfigMaps loaded as environment variables. |
-| server.image.digest | string | `""` | Image digest. Used only with the default tag. The release pipeline fills it in. |
+| server.image.digest | string | `""` | Image digest. Empty uses the tag alone. A digest overrides the tag, so update it with every upgrade. |
 | server.image.pullPolicy | string | `"IfNotPresent"` | Image pull policy. |
 | server.image.repository | string | `"ghcr.io/immich-app/immich-server"` | Server image repository. |
 | server.image.tag | string | `""` | Image tag. Empty uses the chart's appVersion. |
@@ -452,7 +462,7 @@ If you deployed Immich with the bjw-s app-template chart, follow the same steps,
 | server.nodeSelector | object | `{}` | Node selector. |
 | server.persistence.cache.existingClaim | string | `""` | Existing PersistentVolumeClaim mounted at `/cache`, which holds downloaded data that must persist. Empty uses an emptyDir. |
 | server.persistence.data.existingClaim | string | `""` | Existing PersistentVolumeClaim mounted at `/data`, which holds uploads, thumbnails, encoded videos and backups. Required if `server.persistence.data.volume` is empty. |
-| server.persistence.data.volume | object | `{}` | Volume mounted at `/data` instead of a claim, in the format of a pod volume without its `name`, for example `nfs` with `server` and `path`. |
+| server.persistence.data.volume | object | `{}` | Volume mounted at `/data` instead of a claim, in the format of a pod volume without its `name`, for example `nfs` with `server` and `path`. Kubernetes deletes an `emptyDir` or `ephemeral` volume, and your library, together with the pod. |
 | server.podAnnotations | object | `{}` | Pod annotations. |
 | server.podLabels | object | `{}` | Pod labels. |
 | server.podSecurityContext | object | `{"fsGroup":1000,"fsGroupChangePolicy":"OnRootMismatch","runAsGroup":1000,"runAsNonRoot":true,"runAsUser":1000,"seccompProfile":{"type":"RuntimeDefault"}}` | Pod security context. The server runs as user and group 1000. |

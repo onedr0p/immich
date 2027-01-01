@@ -36,6 +36,11 @@ tests:
       - contains:
           path: spec.template.spec.containers[0].env
           content:
+            name: IMMICH_WORKERS_INCLUDE
+            value: ''
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
             name: IMMICH_WORKERS_EXCLUDE
             value: api
       - notExists:
@@ -96,8 +101,9 @@ tests:
           content:
             name: photos
             mountPath: /mnt/photos
-      - exists:
+      - equal:
           path: spec.template.metadata.annotations["checksum/config"]
+          value: 28925e552cc3486406a29ae4b62bd0db70b18b91e72865a2516625bd8c3da23b
 
   - it: has scheduling and resources of its own
     set:
