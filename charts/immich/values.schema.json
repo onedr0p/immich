@@ -934,6 +934,11 @@
                   "title": "existingClaim",
                   "type": "string"
                 },
+                "subPath": {
+                  "description": "Folder of the claim or volume to mount at `/data`, for example `apps/immich`. Empty mounts all of it.",
+                  "title": "subPath",
+                  "type": "string"
+                },
                 "volume": {
                   "additionalProperties": {
                     "type": "object"

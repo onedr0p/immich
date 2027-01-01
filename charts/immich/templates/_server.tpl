@@ -124,6 +124,9 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+              {{- with $server.persistence.data.subPath }}
+              subPath: {{ . | quote }}
+              {{- end }}
             - name: cache
               mountPath: /cache
             {{- if include "immich.hasConfigFile" $root }}

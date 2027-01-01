@@ -40,6 +40,8 @@ server:
       # @schema
       # -- Volume mounted at `/data` instead of a claim, in the format of a pod volume without its `name`, for example `nfs` with `server` and `path`. Kubernetes deletes an `emptyDir` or `ephemeral` volume, and your library, together with the pod.
       volume: {}
+      # -- Folder of the claim or volume to mount at `/data`, for example `apps/immich`. Empty mounts all of it.
+      subPath: ''
     cache:
       # -- Existing PersistentVolumeClaim mounted at `/cache`, which holds downloaded data that must persist. Empty uses an emptyDir.
       existingClaim: ''

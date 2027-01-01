@@ -177,6 +177,8 @@ server:
           path: /photos
 ```
 
+If other apps share the claim or volume, set `server.persistence.data.subPath` to the folder of the library, for example `apps/immich`. Immich then sees only that folder. Kubernetes creates the folder if it does not exist. If the storage driver ignores `fsGroup`, create the folder yourself and give user 1000 access to it. Do not change the value after the install, because Immich does not find your photos in another folder.
+
 Use an `emptyDir` or `ephemeral` volume only for a test. Kubernetes deletes the volume together with the pod, and your photos with it.
 
 The Deployments use the `Recreate` strategy by default. An upgrade stops the old pod before it starts the new one, so two pods never mount a ReadWriteOnce claim at the same time.
@@ -358,7 +360,7 @@ To move a release:
 7. Install this chart, as described in [Install](#install). You can use the same release name.
 8. Run `helm test immich -n immich`, then sign in and make sure that your library is there.
 
-If you deployed Immich with the bjw-s app-template chart, follow the same steps, and map your values by what they do. app-template can create the library claim itself. In that case, do step 5 for the library claim, or the removal deletes your photos. If you ran the jobs in a separate controller with `IMMICH_WORKERS_EXCLUDE`, set `microservices.enabled` and remove the `IMMICH_WORKERS_*` variables. If app-template mounted the library directly from NFS, set the same share in `server.persistence.data.volume`. If your library was mounted at `/usr/src/app/upload`, Immich finds it at `/data` when it first starts. It then rewrites the file paths in the database. On a large library, this takes a long time. Paths of external libraries do not change, so mount them at the same paths with `server.volumes` and `server.volumeMounts`.
+If you deployed Immich with the bjw-s app-template chart, follow the same steps, and map your values by what they do. app-template can create the library claim itself. In that case, do step 5 for the library claim, or the removal deletes your photos. If you ran the jobs in a separate controller with `IMMICH_WORKERS_EXCLUDE`, set `microservices.enabled` and remove the `IMMICH_WORKERS_*` variables. If app-template mounted the library directly from NFS, set the same share in `server.persistence.data.volume`. If it mounted the library with a `subPath`, set the same folder in `server.persistence.data.subPath`. If your library was mounted at `/usr/src/app/upload`, Immich finds it at `/data` when it first starts. It then rewrites the file paths in the database. On a large library, this takes a long time. Paths of external libraries do not change, so mount them at the same paths with `server.volumes` and `server.volumeMounts`.
 
 ## Values
 
@@ -462,6 +464,7 @@ If you deployed Immich with the bjw-s app-template chart, follow the same steps,
 | server.nodeSelector | object | `{}` | Node selector. |
 | server.persistence.cache.existingClaim | string | `""` | Existing PersistentVolumeClaim mounted at `/cache`, which holds downloaded data that must persist. Empty uses an emptyDir. |
 | server.persistence.data.existingClaim | string | `""` | Existing PersistentVolumeClaim mounted at `/data`, which holds uploads, thumbnails, encoded videos and backups. Required if `server.persistence.data.volume` is empty. |
+| server.persistence.data.subPath | string | `""` | Folder of the claim or volume to mount at `/data`, for example `apps/immich`. Empty mounts all of it. |
 | server.persistence.data.volume | object | `{}` | Volume mounted at `/data` instead of a claim, in the format of a pod volume without its `name`, for example `nfs` with `server` and `path`. Kubernetes deletes an `emptyDir` or `ephemeral` volume, and your library, together with the pod. |
 | server.podAnnotations | object | `{}` | Pod annotations. |
 | server.podLabels | object | `{}` | Pod labels. |

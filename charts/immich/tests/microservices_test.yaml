@@ -65,6 +65,7 @@ tests:
       server.initContainers:
         - name: wait-for-postgres
           image: busybox
+      server.persistence.data.subPath: apps/immich
       server.volumes:
         - name: photos
           emptyDir: {}
@@ -96,6 +97,12 @@ tests:
             name: data
             persistentVolumeClaim:
               claimName: immich-data
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: data
+            mountPath: /data
+            subPath: apps/immich
       - contains:
           path: spec.template.spec.containers[0].volumeMounts
           content:

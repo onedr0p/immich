@@ -125,6 +125,17 @@ tests:
               server: nas.example.com
               path: /photos
 
+  - it: mounts a folder of the library claim
+    set:
+      server.persistence.data.subPath: apps/immich
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: data
+            mountPath: /data
+            subPath: apps/immich
+
   - it: mounts a cache claim
     set:
       server.persistence.cache.existingClaim: immich-cache
