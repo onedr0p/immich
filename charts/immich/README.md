@@ -269,6 +269,8 @@ Immich reads the client IP address from the `X-Forwarded-For` header of trusted 
 
 Set `metrics.enabled` to expose the server's Prometheus metrics on ports 8081 (api) and 8082 (microservices) through the `immich-server-metrics` Service. With the Prometheus Operator, also set `metrics.serviceMonitor.enabled`. If the [background jobs](#background-jobs) run in a pod of their own, port 8082 moves to the `immich-microservices-metrics` Service, and the ServiceMonitor covers both Services. See [Monitoring](https://docs.immich.app/features/monitoring).
 
+Set `metrics.dashboards.enabled` to create a ConfigMap with a Grafana dashboard. It shows users, background jobs, machine learning, database and storage calls, CPU and memory. The Grafana sidecar of kube-prometheus-stack imports it. If you use the Grafana Operator, also set `metrics.dashboards.grafanaOperator.enabled` and the labels of your Grafana in `metrics.dashboards.grafanaOperator.matchLabels`. Without the chart, import `dashboards/immich.json` into Grafana yourself.
+
 ## Network policies
 
 Set `networkPolicy.enabled` to limit the traffic of the server, background job and machine learning pods. Any client can then reach the server ports. The [background job](#background-jobs) pod accepts traffic only on its metrics port. Only the server, the background job pod and the `helm test` pod can reach machine learning. All of these pods can reach the cluster's DNS and the TCP ports in `networkPolicy.egressPorts` at any address. The default port, 443, covers model downloads, the version check, OAuth and webhooks. The server and the background job pod can also reach PostgreSQL, the Redis-compatible server and machine learning.
@@ -414,6 +416,15 @@ If you deployed Immich with the bjw-s app-template chart, follow the same steps,
 | machineLearning.topologySpreadConstraints | list | `[]` | Topology spread constraints. Select the pods with the `app.kubernetes.io/instance` and `app.kubernetes.io/component` labels. |
 | machineLearning.volumeMounts | list | `[]` | Additional volume mounts of the machine learning container. |
 | machineLearning.volumes | list | `[]` | Additional volumes. |
+| metrics.dashboards.annotations | object | `{}` | ConfigMap annotations, for example `grafana_folder` if your Grafana sidecar reads the folder from it. |
+| metrics.dashboards.enabled | bool | `false` | Create a ConfigMap with a Grafana dashboard for the metrics, labeled `grafana_dashboard: "1"` for the Grafana sidecar of kube-prometheus-stack. Requires `metrics.enabled`. |
+| metrics.dashboards.grafanaOperator.allowCrossNamespaceImport | bool | `true` | Let a Grafana in another namespace import the dashboard. |
+| metrics.dashboards.grafanaOperator.enabled | bool | `false` | Create a GrafanaDashboard for the Grafana Operator, and leave out the sidecar label. |
+| metrics.dashboards.grafanaOperator.folder | string | `""` | Folder of the dashboard. Empty uses the default folder of Grafana. |
+| metrics.dashboards.grafanaOperator.matchLabels | object | `{}` | Labels of the Grafana that imports the dashboard. Required if `metrics.dashboards.grafanaOperator.enabled` is `true`. |
+| metrics.dashboards.grafanaOperator.resyncPeriod | string | `"10m"` | How often the operator compares the dashboard with Grafana. |
+| metrics.dashboards.labels | object | `{}` | ConfigMap labels. |
+| metrics.dashboards.namespace | string | `""` | Namespace of the dashboard objects. Empty uses the release namespace. |
 | metrics.enabled | bool | `false` | Expose the server's Prometheus metrics on ports 8081 (api) and 8082 (microservices) through a metrics Service. |
 | metrics.serviceMonitor.enabled | bool | `false` | Create a Prometheus Operator ServiceMonitor for the metrics Service. Requires `metrics.enabled`. |
 | metrics.serviceMonitor.interval | string | `"30s"` | Scrape interval. |

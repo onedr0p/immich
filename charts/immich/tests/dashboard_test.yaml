@@ -1,0 +1,114 @@
+suite: dashboard
+templates:
+  - dashboard.tpl
+  - grafanadashboard.tpl
+values:
+  - ../ci/lint-values.yaml
+set:
+  metrics.enabled: true
+tests:
+  - it: renders nothing by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders a ConfigMap for the Grafana sidecar
+    set:
+      metrics.dashboards.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 1
+        template: dashboard.tpl
+      - hasDocuments:
+          count: 0
+        template: grafanadashboard.tpl
+      - isKind:
+          of: ConfigMap
+        template: dashboard.tpl
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-immich-dashboard
+        template: dashboard.tpl
+      - equal:
+          path: metadata.namespace
+          value: NAMESPACE
+        template: dashboard.tpl
+      - equal:
+          path: metadata.labels.grafana_dashboard
+          value: '1'
+        template: dashboard.tpl
+      - matchRegex:
+          path: data["immich.json"]
+          pattern: '"uid": "immich-overview"'
+        template: dashboard.tpl
+
+  - it: sets the namespace, labels and annotations
+    set:
+      metrics.dashboards.enabled: true
+      metrics.dashboards.namespace: monitoring
+      metrics.dashboards.labels:
+        team: photos
+      metrics.dashboards.annotations:
+        grafana_folder: Apps
+    template: dashboard.tpl
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: monitoring
+      - equal:
+          path: metadata.labels.team
+          value: photos
+      - equal:
+          path: metadata.annotations.grafana_folder
+          value: Apps
+
+  - it: renders a GrafanaDashboard for the Grafana Operator
+    set:
+      metrics.dashboards.enabled: true
+      metrics.dashboards.namespace: monitoring
+      metrics.dashboards.grafanaOperator.enabled: true
+      metrics.dashboards.grafanaOperator.folder: Apps
+      metrics.dashboards.grafanaOperator.matchLabels:
+        dashboards: grafana
+    asserts:
+      - notExists:
+          path: metadata.labels.grafana_dashboard
+        template: dashboard.tpl
+      - isKind:
+          of: GrafanaDashboard
+        template: grafanadashboard.tpl
+      - equal:
+          path: metadata.namespace
+          value: monitoring
+        template: grafanadashboard.tpl
+      - equal:
+          path: spec
+          value:
+            allowCrossNamespaceImport: true
+            resyncPeriod: 10m
+            folder: Apps
+            instanceSelector:
+              matchLabels:
+                dashboards: grafana
+            configMapRef:
+              name: RELEASE-NAME-immich-dashboard
+              key: immich.json
+        template: grafanadashboard.tpl
+
+  - it: requires the labels of the Grafana for the Grafana Operator
+    set:
+      metrics.dashboards.enabled: true
+      metrics.dashboards.grafanaOperator.enabled: true
+    template: grafanadashboard.tpl
+    asserts:
+      - failedTemplate:
+          errorPattern: metrics.dashboards.grafanaOperator.matchLabels is required
+
+  - it: requires metrics
+    set:
+      metrics.enabled: false
+      metrics.dashboards.enabled: true
+    template: dashboard.tpl
+    asserts:
+      - failedTemplate:
+          errorPattern: metrics.dashboards.enabled requires metrics.enabled

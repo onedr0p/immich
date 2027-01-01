@@ -573,6 +573,41 @@ metrics:
     # @schema
     # -- ServiceMonitor labels.
     labels: {}
+  dashboards:
+    # -- Create a ConfigMap with a Grafana dashboard for the metrics, labeled `grafana_dashboard: "1"` for the Grafana sidecar of kube-prometheus-stack. Requires `metrics.enabled`.
+    enabled: false
+    # -- Namespace of the dashboard objects. Empty uses the release namespace.
+    namespace: ''
+    # @schema
+    # type: object
+    # additionalProperties:
+    #   type: string
+    # @schema
+    # -- ConfigMap annotations, for example `grafana_folder` if your Grafana sidecar reads the folder from it.
+    annotations: {}
+    # @schema
+    # type: object
+    # additionalProperties:
+    #   type: string
+    # @schema
+    # -- ConfigMap labels.
+    labels: {}
+    grafanaOperator:
+      # -- Create a GrafanaDashboard for the Grafana Operator, and leave out the sidecar label.
+      enabled: false
+      # -- Let a Grafana in another namespace import the dashboard.
+      allowCrossNamespaceImport: true
+      # -- Folder of the dashboard. Empty uses the default folder of Grafana.
+      folder: ''
+      # -- How often the operator compares the dashboard with Grafana.
+      resyncPeriod: 10m
+      # @schema
+      # type: object
+      # additionalProperties:
+      #   type: string
+      # @schema
+      # -- Labels of the Grafana that imports the dashboard. Required if `metrics.dashboards.grafanaOperator.enabled` is `true`.
+      matchLabels: {}
 
 ingress:
   # -- Expose the server through an Ingress.

@@ -475,6 +475,79 @@
     "metrics": {
       "additionalProperties": false,
       "properties": {
+        "dashboards": {
+          "additionalProperties": false,
+          "properties": {
+            "annotations": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "ConfigMap annotations, for example `grafana_folder` if your Grafana sidecar reads the folder from it.",
+              "required": [],
+              "title": "annotations",
+              "type": "object"
+            },
+            "enabled": {
+              "description": "Create a ConfigMap with a Grafana dashboard for the metrics, labeled `grafana_dashboard: \"1\"` for the Grafana sidecar of kube-prometheus-stack. Requires `metrics.enabled`.",
+              "title": "enabled",
+              "type": "boolean"
+            },
+            "grafanaOperator": {
+              "additionalProperties": false,
+              "properties": {
+                "allowCrossNamespaceImport": {
+                  "description": "Let a Grafana in another namespace import the dashboard.",
+                  "title": "allowCrossNamespaceImport",
+                  "type": "boolean"
+                },
+                "enabled": {
+                  "description": "Create a GrafanaDashboard for the Grafana Operator, and leave out the sidecar label.",
+                  "title": "enabled",
+                  "type": "boolean"
+                },
+                "folder": {
+                  "description": "Folder of the dashboard. Empty uses the default folder of Grafana.",
+                  "title": "folder",
+                  "type": "string"
+                },
+                "matchLabels": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "Labels of the Grafana that imports the dashboard. Required if `metrics.dashboards.grafanaOperator.enabled` is `true`.",
+                  "required": [],
+                  "title": "matchLabels",
+                  "type": "object"
+                },
+                "resyncPeriod": {
+                  "description": "How often the operator compares the dashboard with Grafana.",
+                  "title": "resyncPeriod",
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "title": "grafanaOperator",
+              "type": "object"
+            },
+            "labels": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "ConfigMap labels.",
+              "required": [],
+              "title": "labels",
+              "type": "object"
+            },
+            "namespace": {
+              "description": "Namespace of the dashboard objects. Empty uses the release namespace.",
+              "title": "namespace",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "dashboards",
+          "type": "object"
+        },
         "enabled": {
           "description": "Expose the server's Prometheus metrics on ports 8081 (api) and 8082 (microservices) through a metrics Service.",
           "title": "enabled",

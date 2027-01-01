@@ -352,6 +352,41 @@ checksum = "sha256:409ac023f88f79d763fbf9dd5bb5d9b2fd595ac452e0822d49bf7d05bf679
 url = "https://github.com/extism/js-pdk/releases/download/v1.7.0/extism-js-x86_64-windows-v1.7.0.gz"
 url_api = "https://api.github.com/repos/extism/js-pdk/releases/assets/518636347"
 
+[[tools."github:grafana/dashboard-linter"]]
+version = "0.5.2"
+backend = "github:grafana/dashboard-linter"
+specifiers = ["v0.5.2"]
+
+[tools."github:grafana/dashboard-linter"."platforms.linux-arm64"]
+checksum = "sha256:7dae2f1882dc1dcedd9d65a54115b4d9a579579d8f7a4667b169fcb8508487b3"
+url = "https://github.com/grafana/dashboard-linter/releases/download/v0.5.2/dashboard-linter_0.5.2_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/grafana/dashboard-linter/releases/assets/706968087"
+provenance = "github-attestations"
+
+[tools."github:grafana/dashboard-linter"."platforms.linux-x64"]
+checksum = "sha256:108004b1020eac3f578752d3245def9180ea08667fe25d54a09a422039b13aab"
+url = "https://github.com/grafana/dashboard-linter/releases/download/v0.5.2/dashboard-linter_0.5.2_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/grafana/dashboard-linter/releases/assets/706968134"
+provenance = "github-attestations"
+
+[tools."github:grafana/dashboard-linter"."platforms.macos-arm64"]
+checksum = "sha256:5650f91773b0fa96a0f9ad7cd778853f0848b63cfd80f30e467dcc22cc468af7"
+url = "https://github.com/grafana/dashboard-linter/releases/download/v0.5.2/dashboard-linter_0.5.2_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/grafana/dashboard-linter/releases/assets/706968084"
+provenance = "github-attestations"
+
+[tools."github:grafana/dashboard-linter"."platforms.macos-x64"]
+checksum = "sha256:8b9f8e243ceadbab57f324044f160a2465dca661a20c69d4ffbd4c39783271d9"
+url = "https://github.com/grafana/dashboard-linter/releases/download/v0.5.2/dashboard-linter_0.5.2_darwin_amd64.tar.gz"
+url_api = "https://api.github.com/repos/grafana/dashboard-linter/releases/assets/706968083"
+provenance = "github-attestations"
+
+[tools."github:grafana/dashboard-linter"."platforms.windows-x64"]
+checksum = "sha256:ae01cc7c764d73e590675c1c5af01b88e960659ee420c409fab418d69cf89b04"
+url = "https://github.com/grafana/dashboard-linter/releases/download/v0.5.2/dashboard-linter_0.5.2_windows_amd64.zip"
+url_api = "https://api.github.com/repos/grafana/dashboard-linter/releases/assets/706968086"
+provenance = "github-attestations"
+
 [[tools."github:jellyfin/jellyfin-ffmpeg"]]
 version = "8.1.3-2"
 backend = "github:jellyfin/jellyfin-ffmpeg"
