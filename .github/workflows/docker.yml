@@ -214,7 +214,7 @@ jobs:
   chart-smoke-test:
     name: Smoke Test Helm Chart with Commit Images
     needs: [pre-job, machine-learning, retag_ml, server, retag_server]
-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (needs.server.result == 'success' || needs.machine-learning.result == 'success') && github.event_name != 'release' && !github.event.pull_request.head.repo.fork && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.base_ref, 'release/') }}
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (needs.server.result == 'success' || needs.machine-learning.result == 'success') && github.event_name != 'release' && !github.event.repository.fork && !github.event.pull_request.head.repo.fork && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.base_ref, 'release/') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -246,7 +246,7 @@ jobs:
   chart-preview:
     name: Publish Helm Chart Preview
     needs: [pre-job, machine-learning, retag_ml, server, retag_server]
-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && github.event_name != 'release' && !github.event.pull_request.head.repo.fork && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.base_ref, 'release/') }}
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && github.event_name != 'release' && !github.event.repository.fork && !github.event.pull_request.head.repo.fork && !startsWith(github.ref, 'refs/heads/release/') && !startsWith(github.base_ref, 'release/') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
