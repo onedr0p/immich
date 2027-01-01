@@ -169,7 +169,7 @@ helm install immich "$CHART_DIR" \
   --set server.persistence.data.existingClaim=immich-data \
   --set server.image.tag="$tag" \
   --set machineLearning.image.tag="$tag" \
-  --set metrics.enabled=true \
+  --set monitoring.metrics.enabled=true \
   --set config.trash.days=7 \
   --set networkPolicy.enabled=true \
   --set 'networkPolicy.postgres.podSelector.cnpg\.io/cluster=immich-postgres' \

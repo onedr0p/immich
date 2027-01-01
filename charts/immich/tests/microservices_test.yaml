@@ -179,7 +179,7 @@ tests:
   - it: exposes only the worker metrics
     set:
       microservices.enabled: true
-      metrics.enabled: true
+      monitoring.metrics.enabled: true
     asserts:
       - equal:
           path: spec.template.spec.containers[0].ports

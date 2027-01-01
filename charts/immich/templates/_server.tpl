@@ -83,14 +83,14 @@ spec:
           envFrom:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- if or $api $root.Values.metrics.enabled }}
+          {{- if or $api $root.Values.monitoring.metrics.enabled }}
           ports:
             {{- if $api }}
             - name: http
               containerPort: 2283
               protocol: TCP
             {{- end }}
-            {{- if $root.Values.metrics.enabled }}
+            {{- if $root.Values.monitoring.metrics.enabled }}
             {{- if $api }}
             - name: api-metrics
               containerPort: 8081

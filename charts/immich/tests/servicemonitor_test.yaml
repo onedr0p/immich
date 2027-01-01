@@ -11,9 +11,9 @@ tests:
 
   - it: scrapes both metrics ports
     set:
-      metrics.enabled: true
-      metrics.serviceMonitor.enabled: true
-      metrics.serviceMonitor.labels:
+      monitoring.metrics.enabled: true
+      monitoring.serviceMonitor.enabled: true
+      monitoring.serviceMonitor.labels:
         release: prometheus
     asserts:
       - isKind:
@@ -36,7 +36,7 @@ tests:
 
   - it: requires metrics
     set:
-      metrics.serviceMonitor.enabled: true
+      monitoring.serviceMonitor.enabled: true
     asserts:
       - failedTemplate:
-          errorPattern: metrics.serviceMonitor.enabled requires metrics.enabled
+          errorPattern: monitoring.serviceMonitor.enabled requires monitoring.metrics.enabled

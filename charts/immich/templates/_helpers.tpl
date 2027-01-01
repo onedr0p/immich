@@ -54,7 +54,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{- define "immich.alertRuleLabels" -}}
-{{- toYaml (merge .labels .context.Values.metrics.prometheusRule.additionalRuleLabels) }}
+{{- toYaml (merge .labels .context.Values.monitoring.prometheusRule.additionalRuleLabels) }}
 {{- end }}
 
 {{- define "immich.image" -}}
@@ -131,7 +131,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 - name: IMMICH_CONFIG_MACHINE_LEARNING_URLS
   value: {{ list (include "immich.machineLearningUrl" $root) | toJson | quote }}
 {{- end }}
-{{- if $root.Values.metrics.enabled }}
+{{- if $root.Values.monitoring.metrics.enabled }}
 - name: IMMICH_TELEMETRY_INCLUDE
   value: all
 - name: IMMICH_API_METRICS_PORT

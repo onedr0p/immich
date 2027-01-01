@@ -265,13 +265,13 @@ Set `ingress.enabled` or `httpRoute.enabled` to route a hostname to the server. 
 
 Immich reads the client IP address from the `X-Forwarded-For` header of trusted proxies only. By default, it trusts private address ranges, which include most pod networks. If your ingress controller or Gateway uses other addresses, for example `100.64.0.0/10`, set `IMMICH_TRUSTED_PROXIES` in `server.env`. The variable replaces the default ranges, so list every range that you trust.
 
-## Metrics
+## Monitoring
 
-Set `metrics.enabled` to expose the server's Prometheus metrics on ports 8081 (api) and 8082 (microservices) through the `immich-server-metrics` Service. With the Prometheus Operator, also set `metrics.serviceMonitor.enabled`. If the [background jobs](#background-jobs) run in a pod of their own, port 8082 moves to the `immich-microservices-metrics` Service, and the ServiceMonitor covers both Services. See [Monitoring](https://docs.immich.app/features/monitoring).
+Set `monitoring.metrics.enabled` to expose the server's Prometheus metrics on ports 8081 (api) and 8082 (microservices) through the `immich-server-metrics` Service. With the Prometheus Operator, also set `monitoring.serviceMonitor.enabled`. If the [background jobs](#background-jobs) run in a pod of their own, port 8082 moves to the `immich-microservices-metrics` Service, and the ServiceMonitor covers both Services. See [Monitoring](https://docs.immich.app/features/monitoring).
 
-Set `metrics.dashboards.enabled` to create a ConfigMap with a Grafana dashboard. It shows the version, users, background jobs, machine learning, database and storage calls, CPU and memory. The Grafana sidecar of kube-prometheus-stack imports it. If you use the Grafana Operator, also set `metrics.dashboards.grafanaOperator.enabled` and the labels of your Grafana in `metrics.dashboards.grafanaOperator.matchLabels`. Without the chart, import `dashboards/immich.json` into Grafana yourself.
+Set `monitoring.dashboards.enabled` to create a ConfigMap with a Grafana dashboard. It shows the version, users, background jobs, machine learning, database and storage calls, CPU and memory. The Grafana sidecar of kube-prometheus-stack imports it. If you use the Grafana Operator, also set `monitoring.dashboards.grafanaOperator.enabled` and the labels of your Grafana in `monitoring.dashboards.grafanaOperator.matchLabels`. Without the chart, import `dashboards/immich.json` into Grafana yourself.
 
-Set `metrics.prometheusRule.enabled` to create a Prometheus Operator PrometheusRule with these alerts. It requires `metrics.serviceMonitor.enabled`.
+Set `monitoring.prometheusRule.enabled` to create a Prometheus Operator PrometheusRule with these alerts. It requires `monitoring.serviceMonitor.enabled`.
 
 | Alert | Fires when | Severity | Wait |
 | --- | --- | --- | --- |
@@ -350,7 +350,7 @@ This chart replaces the chart from [immich-app/immich-charts](https://github.com
 | `immich.configuration` | `config`. Move the secrets to `server.env`, as described in [Settings and secrets](#settings-and-secrets). |
 | `immich.configurationKind: Secret` | Not supported. Use `config` for the settings and `server.env` for the secrets. |
 | `immich.existingConfiguration` | `existingConfigMap`. Rename its key from `immich-config.yaml` to `config.yaml`. |
-| `immich.metrics.enabled` | `metrics.enabled` and `metrics.serviceMonitor.enabled` |
+| `immich.metrics.enabled` | `monitoring.metrics.enabled` and `monitoring.serviceMonitor.enabled` |
 | `server.ingress.main` | `ingress`. Each path has `path` and `pathType`, and routes to the server. |
 | `machine-learning.enabled` | `machineLearning.enabled` |
 | `machine-learning.persistence.cache` | `machineLearning.persistence.cache.existingClaim`. Create the claim yourself. |
@@ -426,28 +426,6 @@ If you deployed Immich with the bjw-s app-template chart, follow the same steps,
 | machineLearning.topologySpreadConstraints | list | `[]` | Topology spread constraints. Select the pods with the `app.kubernetes.io/instance` and `app.kubernetes.io/component` labels. |
 | machineLearning.volumeMounts | list | `[]` | Additional volume mounts of the machine learning container. |
 | machineLearning.volumes | list | `[]` | Additional volumes. |
-| metrics.dashboards.annotations | object | `{}` | ConfigMap annotations, for example `grafana_folder` if your Grafana sidecar reads the folder from it. |
-| metrics.dashboards.enabled | bool | `false` | Create a ConfigMap with a Grafana dashboard for the metrics, labeled `grafana_dashboard: "1"` for the Grafana sidecar of kube-prometheus-stack. Requires `metrics.enabled`. |
-| metrics.dashboards.grafanaOperator.allowCrossNamespaceImport | bool | `true` | Let a Grafana in another namespace import the dashboard. |
-| metrics.dashboards.grafanaOperator.enabled | bool | `false` | Create a GrafanaDashboard for the Grafana Operator, and leave out the sidecar label. |
-| metrics.dashboards.grafanaOperator.folder | string | `""` | Folder of the dashboard. Empty uses the default folder of Grafana. |
-| metrics.dashboards.grafanaOperator.matchLabels | object | `{}` | Labels of the Grafana that imports the dashboard. Required if `metrics.dashboards.grafanaOperator.enabled` is `true`. |
-| metrics.dashboards.grafanaOperator.resyncPeriod | string | `"10m"` | How often the operator compares the dashboard with Grafana. |
-| metrics.dashboards.labels | object | `{}` | ConfigMap labels. |
-| metrics.dashboards.namespace | string | `""` | Namespace of the dashboard objects. Empty uses the release namespace. |
-| metrics.enabled | bool | `false` | Expose the server's Prometheus metrics on ports 8081 (api) and 8082 (microservices) through a metrics Service. |
-| metrics.prometheusRule.additionalRuleAnnotations | object | `{}` | Extra annotations on every alert rule. |
-| metrics.prometheusRule.additionalRuleLabels | object | `{}` | Extra labels on every alert rule, for example a routing label for Alertmanager. The labels that a rule sets itself win. |
-| metrics.prometheusRule.annotations | object | `{}` | PrometheusRule annotations. |
-| metrics.prometheusRule.enabled | bool | `false` | Create a Prometheus Operator PrometheusRule with alerts for missing metrics, failing jobs and stuck queues. Requires `metrics.serviceMonitor.enabled`. |
-| metrics.prometheusRule.jobsFailingFor | string | `"10m"` | How long more than 10% of the jobs of one type must fail (at least 10 jobs in 15 minutes) before ImmichJobsFailing fires. |
-| metrics.prometheusRule.labels | object | `{}` | PrometheusRule labels. |
-| metrics.prometheusRule.metricsMissingFor | string | `"10m"` | How long the metrics of a pod can be missing before ImmichMetricsMissing fires. An update that migrates the database can take longer. |
-| metrics.prometheusRule.queueStuckFor | string | `"2h"` | How long a queue can run jobs without finishing one before ImmichQueueStuck fires. Increase it if the conversion of one video takes longer. |
-| metrics.serviceMonitor.enabled | bool | `false` | Create a Prometheus Operator ServiceMonitor for the metrics Service. Requires `metrics.enabled`. |
-| metrics.serviceMonitor.interval | string | `"30s"` | Scrape interval. |
-| metrics.serviceMonitor.labels | object | `{}` | ServiceMonitor labels. |
-| metrics.serviceMonitor.scrapeTimeout | string | `"10s"` | Scrape timeout. |
 | microservices.affinity | object | `{}` | Affinity. |
 | microservices.annotations | object | `{}` | Deployment annotations, for example `reloader.stakater.com/auto: "true"` to restart the pods when a Secret they read changes. |
 | microservices.enabled | bool | `false` | Run the background jobs, such as thumbnails and transcoding, in a Deployment of their own instead of in the server pod. Both pods mount the library. The pod uses the image, environment, init containers, volumes and security contexts of `server`. See [Background jobs](#background-jobs). |
@@ -462,6 +440,28 @@ If you deployed Immich with the bjw-s app-template chart, follow the same steps,
 | microservices.strategy | object | `{"type":"Recreate"}` | Deployment update strategy. |
 | microservices.tolerations | list | `[]` | Tolerations. |
 | microservices.topologySpreadConstraints | list | `[]` | Topology spread constraints. Select the pods with the `app.kubernetes.io/instance` and `app.kubernetes.io/component` labels. |
+| monitoring.dashboards.annotations | object | `{}` | ConfigMap annotations, for example `grafana_folder` if your Grafana sidecar reads the folder from it. |
+| monitoring.dashboards.enabled | bool | `false` | Create a ConfigMap with a Grafana dashboard for the metrics, labeled `grafana_dashboard: "1"` for the Grafana sidecar of kube-prometheus-stack. Requires `monitoring.metrics.enabled`. |
+| monitoring.dashboards.grafanaOperator.allowCrossNamespaceImport | bool | `true` | Let a Grafana in another namespace import the dashboard. |
+| monitoring.dashboards.grafanaOperator.enabled | bool | `false` | Create a GrafanaDashboard for the Grafana Operator, and leave out the sidecar label. |
+| monitoring.dashboards.grafanaOperator.folder | string | `""` | Folder of the dashboard. Empty uses the default folder of Grafana. |
+| monitoring.dashboards.grafanaOperator.matchLabels | object | `{}` | Labels of the Grafana that imports the dashboard. Required if `monitoring.dashboards.grafanaOperator.enabled` is `true`. |
+| monitoring.dashboards.grafanaOperator.resyncPeriod | string | `"10m"` | How often the operator compares the dashboard with Grafana. |
+| monitoring.dashboards.labels | object | `{}` | ConfigMap labels. |
+| monitoring.dashboards.namespace | string | `""` | Namespace of the dashboard objects. Empty uses the release namespace. |
+| monitoring.metrics.enabled | bool | `false` | Expose the server's Prometheus metrics on ports 8081 (api) and 8082 (microservices) through a metrics Service. |
+| monitoring.prometheusRule.additionalRuleAnnotations | object | `{}` | Extra annotations on every alert rule. |
+| monitoring.prometheusRule.additionalRuleLabels | object | `{}` | Extra labels on every alert rule, for example a routing label for Alertmanager. The labels that a rule sets itself win. |
+| monitoring.prometheusRule.annotations | object | `{}` | PrometheusRule annotations. |
+| monitoring.prometheusRule.enabled | bool | `false` | Create a Prometheus Operator PrometheusRule with alerts for missing metrics, failing jobs and stuck queues. Requires `monitoring.serviceMonitor.enabled`. |
+| monitoring.prometheusRule.jobsFailingFor | string | `"10m"` | How long more than 10% of the jobs of one type must fail (at least 10 jobs in 15 minutes) before ImmichJobsFailing fires. |
+| monitoring.prometheusRule.labels | object | `{}` | PrometheusRule labels. |
+| monitoring.prometheusRule.metricsMissingFor | string | `"10m"` | How long the metrics of a pod can be missing before ImmichMetricsMissing fires. An update that migrates the database can take longer. |
+| monitoring.prometheusRule.queueStuckFor | string | `"2h"` | How long a queue can run jobs without finishing one before ImmichQueueStuck fires. Increase it if the conversion of one video takes longer. |
+| monitoring.serviceMonitor.enabled | bool | `false` | Create a Prometheus Operator ServiceMonitor for the metrics Service. Requires `monitoring.metrics.enabled`. |
+| monitoring.serviceMonitor.interval | string | `"30s"` | Scrape interval. |
+| monitoring.serviceMonitor.labels | object | `{}` | ServiceMonitor labels. |
+| monitoring.serviceMonitor.scrapeTimeout | string | `"10s"` | Scrape timeout. |
 | nameOverride | string | `""` | Replaces the chart name in resource names. |
 | networkPolicy.dns.namespace | string | `"kube-system"` | Namespace of the cluster's DNS pods. |
 | networkPolicy.dns.nodeLocalAddresses | list | `[]` | Addresses of a NodeLocal DNSCache, such as `169.254.20.10`. The Cilium flavor allows DNS to the node itself instead, because Cilium gives the node's addresses the host identity. |

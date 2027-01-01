@@ -1,6 +1,6 @@
-{{- if .Values.metrics.serviceMonitor.enabled -}}
-{{- if not .Values.metrics.enabled -}}
-{{- fail "metrics.serviceMonitor.enabled requires metrics.enabled" -}}
+{{- if .Values.monitoring.serviceMonitor.enabled -}}
+{{- if not .Values.monitoring.metrics.enabled -}}
+{{- fail "monitoring.serviceMonitor.enabled requires monitoring.metrics.enabled" -}}
 {{- end -}}
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
@@ -10,7 +10,7 @@ metadata:
   labels:
     {{- include "immich.labels" . | nindent 4 }}
     app.kubernetes.io/component: metrics
-    {{- with .Values.metrics.serviceMonitor.labels }}
+    {{- with .Values.monitoring.serviceMonitor.labels }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
 spec:
@@ -22,7 +22,7 @@ spec:
     {{- range list "api-metrics" "worker-metrics" }}
     - port: {{ . }}
       path: /metrics
-      interval: {{ $.Values.metrics.serviceMonitor.interval }}
-      scrapeTimeout: {{ $.Values.metrics.serviceMonitor.scrapeTimeout }}
+      interval: {{ $.Values.monitoring.serviceMonitor.interval }}
+      scrapeTimeout: {{ $.Values.monitoring.serviceMonitor.scrapeTimeout }}
     {{- end }}
 {{- end }}

@@ -228,7 +228,7 @@ tests:
 
   - it: exposes metrics
     set:
-      metrics.enabled: true
+      monitoring.metrics.enabled: true
     asserts:
       - contains:
           path: spec.template.spec.containers[0].env
@@ -261,7 +261,7 @@ tests:
   - it: runs only the API when the background jobs have their own Deployment
     set:
       microservices.enabled: true
-      metrics.enabled: true
+      monitoring.metrics.enabled: true
     asserts:
       - contains:
           path: spec.template.spec.containers[0].env

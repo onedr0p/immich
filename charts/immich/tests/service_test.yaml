@@ -39,7 +39,7 @@ tests:
 
   - it: renders the metrics Service
     set:
-      metrics.enabled: true
+      monitoring.metrics.enabled: true
     asserts:
       - hasDocuments:
           count: 3
@@ -58,7 +58,7 @@ tests:
 
   - it: splits the metrics Service when the background jobs have their own Deployment
     set:
-      metrics.enabled: true
+      monitoring.metrics.enabled: true
       microservices.enabled: true
     asserts:
       - hasDocuments:
@@ -117,7 +117,7 @@ tests:
   - it: keeps names unique and short with a long fullnameOverride
     set:
       fullnameOverride: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-      metrics.enabled: true
+      monitoring.metrics.enabled: true
     asserts:
       - equal:
           path: metadata.name

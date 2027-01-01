@@ -162,7 +162,7 @@ tests:
   - it: opens the metrics ports on the server
     set:
       networkPolicy.enabled: true
-      metrics.enabled: true
+      monitoring.metrics.enabled: true
     documentIndex: 0
     asserts:
       - equal:
@@ -438,7 +438,7 @@ tests:
       networkPolicy.enabled: true
       networkPolicy.type: default
       microservices.enabled: true
-      metrics.enabled: true
+      monitoring.metrics.enabled: true
     asserts:
       - equal:
           path: spec.ingress[0].ports

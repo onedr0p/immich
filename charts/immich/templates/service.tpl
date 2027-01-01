@@ -21,7 +21,7 @@ spec:
   selector:
     {{- include "immich.selectorLabels" . | nindent 4 }}
     app.kubernetes.io/component: server
-{{- if .Values.metrics.enabled }}
+{{- if .Values.monitoring.metrics.enabled }}
 ---
 apiVersion: v1
 kind: Service
@@ -48,7 +48,7 @@ spec:
     {{- include "immich.selectorLabels" . | nindent 4 }}
     app.kubernetes.io/component: server
 {{- end }}
-{{- if and .Values.metrics.enabled .Values.microservices.enabled }}
+{{- if and .Values.monitoring.metrics.enabled .Values.microservices.enabled }}
 ---
 apiVersion: v1
 kind: Service

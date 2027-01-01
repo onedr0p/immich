@@ -265,13 +265,13 @@ Set `ingress.enabled` or `httpRoute.enabled` to route a hostname to the server. 
 
 Immich reads the client IP address from the `X-Forwarded-For` header of trusted proxies only. By default, it trusts private address ranges, which include most pod networks. If your ingress controller or Gateway uses other addresses, for example `100.64.0.0/10`, set `IMMICH_TRUSTED_PROXIES` in `server.env`. The variable replaces the default ranges, so list every range that you trust.
 
-## Metrics
+## Monitoring
 
-Set `metrics.enabled` to expose the server's Prometheus metrics on ports 8081 (api) and 8082 (microservices) through the `immich-server-metrics` Service. With the Prometheus Operator, also set `metrics.serviceMonitor.enabled`. If the [background jobs](#background-jobs) run in a pod of their own, port 8082 moves to the `immich-microservices-metrics` Service, and the ServiceMonitor covers both Services. See [Monitoring](https://docs.immich.app/features/monitoring).
+Set `monitoring.metrics.enabled` to expose the server's Prometheus metrics on ports 8081 (api) and 8082 (microservices) through the `immich-server-metrics` Service. With the Prometheus Operator, also set `monitoring.serviceMonitor.enabled`. If the [background jobs](#background-jobs) run in a pod of their own, port 8082 moves to the `immich-microservices-metrics` Service, and the ServiceMonitor covers both Services. See [Monitoring](https://docs.immich.app/features/monitoring).
 
-Set `metrics.dashboards.enabled` to create a ConfigMap with a Grafana dashboard. It shows the version, users, background jobs, machine learning, database and storage calls, CPU and memory. The Grafana sidecar of kube-prometheus-stack imports it. If you use the Grafana Operator, also set `metrics.dashboards.grafanaOperator.enabled` and the labels of your Grafana in `metrics.dashboards.grafanaOperator.matchLabels`. Without the chart, import `dashboards/immich.json` into Grafana yourself.
+Set `monitoring.dashboards.enabled` to create a ConfigMap with a Grafana dashboard. It shows the version, users, background jobs, machine learning, database and storage calls, CPU and memory. The Grafana sidecar of kube-prometheus-stack imports it. If you use the Grafana Operator, also set `monitoring.dashboards.grafanaOperator.enabled` and the labels of your Grafana in `monitoring.dashboards.grafanaOperator.matchLabels`. Without the chart, import `dashboards/immich.json` into Grafana yourself.
 
-Set `metrics.prometheusRule.enabled` to create a Prometheus Operator PrometheusRule with these alerts. It requires `metrics.serviceMonitor.enabled`.
+Set `monitoring.prometheusRule.enabled` to create a Prometheus Operator PrometheusRule with these alerts. It requires `monitoring.serviceMonitor.enabled`.
 
 | Alert | Fires when | Severity | Wait |
 | --- | --- | --- | --- |
@@ -350,7 +350,7 @@ This chart replaces the chart from [immich-app/immich-charts](https://github.com
 | `immich.configuration` | `config`. Move the secrets to `server.env`, as described in [Settings and secrets](#settings-and-secrets). |
 | `immich.configurationKind: Secret` | Not supported. Use `config` for the settings and `server.env` for the secrets. |
 | `immich.existingConfiguration` | `existingConfigMap`. Rename its key from `immich-config.yaml` to `config.yaml`. |
-| `immich.metrics.enabled` | `metrics.enabled` and `metrics.serviceMonitor.enabled` |
+| `immich.metrics.enabled` | `monitoring.metrics.enabled` and `monitoring.serviceMonitor.enabled` |
 | `server.ingress.main` | `ingress`. Each path has `path` and `pathType`, and routes to the server. |
 | `machine-learning.enabled` | `machineLearning.enabled` |
 | `machine-learning.persistence.cache` | `machineLearning.persistence.cache.existingClaim`. Create the claim yourself. |

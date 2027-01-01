@@ -556,11 +556,12 @@ config: {}
 # -- Existing ConfigMap with a `config.yaml` key, used as the config file instead of `config`.
 existingConfigMap: ''
 
-metrics:
-  # -- Expose the server's Prometheus metrics on ports 8081 (api) and 8082 (microservices) through a metrics Service.
-  enabled: false
+monitoring:
+  metrics:
+    # -- Expose the server's Prometheus metrics on ports 8081 (api) and 8082 (microservices) through a metrics Service.
+    enabled: false
   serviceMonitor:
-    # -- Create a Prometheus Operator ServiceMonitor for the metrics Service. Requires `metrics.enabled`.
+    # -- Create a Prometheus Operator ServiceMonitor for the metrics Service. Requires `monitoring.metrics.enabled`.
     enabled: false
     # -- Scrape interval.
     interval: 30s
@@ -574,7 +575,7 @@ metrics:
     # -- ServiceMonitor labels.
     labels: {}
   prometheusRule:
-    # -- Create a Prometheus Operator PrometheusRule with alerts for missing metrics, failing jobs and stuck queues. Requires `metrics.serviceMonitor.enabled`.
+    # -- Create a Prometheus Operator PrometheusRule with alerts for missing metrics, failing jobs and stuck queues. Requires `monitoring.serviceMonitor.enabled`.
     enabled: false
     # @schema
     # type: object
@@ -611,7 +612,7 @@ metrics:
     # -- How long a queue can run jobs without finishing one before ImmichQueueStuck fires. Increase it if the conversion of one video takes longer.
     queueStuckFor: 2h
   dashboards:
-    # -- Create a ConfigMap with a Grafana dashboard for the metrics, labeled `grafana_dashboard: "1"` for the Grafana sidecar of kube-prometheus-stack. Requires `metrics.enabled`.
+    # -- Create a ConfigMap with a Grafana dashboard for the metrics, labeled `grafana_dashboard: "1"` for the Grafana sidecar of kube-prometheus-stack. Requires `monitoring.metrics.enabled`.
     enabled: false
     # -- Namespace of the dashboard objects. Empty uses the release namespace.
     namespace: ''
@@ -643,7 +644,7 @@ metrics:
       # additionalProperties:
       #   type: string
       # @schema
-      # -- Labels of the Grafana that imports the dashboard. Required if `metrics.dashboards.grafanaOperator.enabled` is `true`.
+      # -- Labels of the Grafana that imports the dashboard. Required if `monitoring.dashboards.grafanaOperator.enabled` is `true`.
       matchLabels: {}
 
 ingress:

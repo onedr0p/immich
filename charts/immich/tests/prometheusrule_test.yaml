@@ -4,8 +4,8 @@ templates:
 values:
   - ../ci/lint-values.yaml
 set:
-  metrics.enabled: true
-  metrics.serviceMonitor.enabled: true
+  monitoring.metrics.enabled: true
+  monitoring.serviceMonitor.enabled: true
 tests:
   - it: renders nothing by default
     asserts:
@@ -14,7 +14,7 @@ tests:
 
   - it: renders the metrics and jobs groups
     set:
-      metrics.prometheusRule.enabled: true
+      monitoring.prometheusRule.enabled: true
     asserts:
       - hasDocuments:
           count: 1
@@ -74,7 +74,7 @@ tests:
 
   - it: watches the background job pod if it runs on its own
     set:
-      metrics.prometheusRule.enabled: true
+      monitoring.prometheusRule.enabled: true
       microservices.enabled: true
     asserts:
       - lengthEqual:
@@ -89,15 +89,15 @@ tests:
 
   - it: puts the extra labels and annotations on every rule, with the labels of the rule winning
     set:
-      metrics.prometheusRule.enabled: true
-      metrics.prometheusRule.labels:
+      monitoring.prometheusRule.enabled: true
+      monitoring.prometheusRule.labels:
         release: prometheus
-      metrics.prometheusRule.annotations:
+      monitoring.prometheusRule.annotations:
         team: photos
-      metrics.prometheusRule.additionalRuleLabels:
+      monitoring.prometheusRule.additionalRuleLabels:
         severity: info
         cluster: home
-      metrics.prometheusRule.additionalRuleAnnotations:
+      monitoring.prometheusRule.additionalRuleAnnotations:
         runbook_url: https://example.com/immich
     asserts:
       - equal:
@@ -132,10 +132,10 @@ tests:
 
   - it: takes the wait periods from values
     set:
-      metrics.prometheusRule.enabled: true
-      metrics.prometheusRule.metricsMissingFor: 30m
-      metrics.prometheusRule.jobsFailingFor: 1h
-      metrics.prometheusRule.queueStuckFor: 12h
+      monitoring.prometheusRule.enabled: true
+      monitoring.prometheusRule.metricsMissingFor: 30m
+      monitoring.prometheusRule.jobsFailingFor: 1h
+      monitoring.prometheusRule.queueStuckFor: 12h
     asserts:
       - equal:
           path: spec.groups[0].rules[0].for
@@ -149,8 +149,8 @@ tests:
 
   - it: requires the ServiceMonitor
     set:
-      metrics.serviceMonitor.enabled: false
-      metrics.prometheusRule.enabled: true
+      monitoring.serviceMonitor.enabled: false
+      monitoring.prometheusRule.enabled: true
     asserts:
       - failedTemplate:
-          errorPattern: metrics.prometheusRule.enabled requires metrics.serviceMonitor.enabled
+          errorPattern: monitoring.prometheusRule.enabled requires monitoring.serviceMonitor.enabled

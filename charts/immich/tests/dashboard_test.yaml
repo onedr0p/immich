@@ -5,7 +5,7 @@ templates:
 values:
   - ../ci/lint-values.yaml
 set:
-  metrics.enabled: true
+  monitoring.metrics.enabled: true
 tests:
   - it: renders nothing by default
     asserts:
@@ -14,7 +14,7 @@ tests:
 
   - it: renders a ConfigMap for the Grafana sidecar
     set:
-      metrics.dashboards.enabled: true
+      monitoring.dashboards.enabled: true
     asserts:
       - hasDocuments:
           count: 1
@@ -44,11 +44,11 @@ tests:
 
   - it: sets the namespace, labels and annotations
     set:
-      metrics.dashboards.enabled: true
-      metrics.dashboards.namespace: monitoring
-      metrics.dashboards.labels:
+      monitoring.dashboards.enabled: true
+      monitoring.dashboards.namespace: monitoring
+      monitoring.dashboards.labels:
         team: photos
-      metrics.dashboards.annotations:
+      monitoring.dashboards.annotations:
         grafana_folder: Apps
     template: dashboard.tpl
     asserts:
@@ -64,11 +64,11 @@ tests:
 
   - it: renders a GrafanaDashboard for the Grafana Operator
     set:
-      metrics.dashboards.enabled: true
-      metrics.dashboards.namespace: monitoring
-      metrics.dashboards.grafanaOperator.enabled: true
-      metrics.dashboards.grafanaOperator.folder: Apps
-      metrics.dashboards.grafanaOperator.matchLabels:
+      monitoring.dashboards.enabled: true
+      monitoring.dashboards.namespace: monitoring
+      monitoring.dashboards.grafanaOperator.enabled: true
+      monitoring.dashboards.grafanaOperator.folder: Apps
+      monitoring.dashboards.grafanaOperator.matchLabels:
         dashboards: grafana
     asserts:
       - notExists:
@@ -97,18 +97,18 @@ tests:
 
   - it: requires the labels of the Grafana for the Grafana Operator
     set:
-      metrics.dashboards.enabled: true
-      metrics.dashboards.grafanaOperator.enabled: true
+      monitoring.dashboards.enabled: true
+      monitoring.dashboards.grafanaOperator.enabled: true
     template: grafanadashboard.tpl
     asserts:
       - failedTemplate:
-          errorPattern: metrics.dashboards.grafanaOperator.matchLabels is required
+          errorPattern: monitoring.dashboards.grafanaOperator.matchLabels is required
 
   - it: requires metrics
     set:
-      metrics.enabled: false
-      metrics.dashboards.enabled: true
+      monitoring.metrics.enabled: false
+      monitoring.dashboards.enabled: true
     template: dashboard.tpl
     asserts:
       - failedTemplate:
-          errorPattern: metrics.dashboards.enabled requires metrics.enabled
+          errorPattern: monitoring.dashboards.enabled requires monitoring.metrics.enabled

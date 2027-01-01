@@ -390,13 +390,13 @@ spec:
 {{- end }}
 {{- $selector := include "immich.selectorLabels" . | fromYaml }}
 {{- $serverLabels := merge (dict "app.kubernetes.io/component" "server") $selector }}
-{{- $servers := list (dict "component" "server" "labels" $serverLabels "ports" (.Values.metrics.enabled | ternary (list 2283 8081 8082) (list 2283))) }}
+{{- $servers := list (dict "component" "server" "labels" $serverLabels "ports" (.Values.monitoring.metrics.enabled | ternary (list 2283 8081 8082) (list 2283))) }}
 {{- $clients := list $serverLabels }}
 {{- if .Values.microservices.enabled }}
 {{- $microservicesLabels := merge (dict "app.kubernetes.io/component" "microservices") $selector }}
 {{- $servers = list
-  (dict "component" "server" "labels" $serverLabels "ports" (.Values.metrics.enabled | ternary (list 2283 8081) (list 2283)))
-  (dict "component" "microservices" "labels" $microservicesLabels "ports" (.Values.metrics.enabled | ternary (list 8082) list))
+  (dict "component" "server" "labels" $serverLabels "ports" (.Values.monitoring.metrics.enabled | ternary (list 2283 8081) (list 2283)))
+  (dict "component" "microservices" "labels" $microservicesLabels "ports" (.Values.monitoring.metrics.enabled | ternary (list 8082) list))
 }}
 {{- $clients = append $clients $microservicesLabels }}
 {{- end }}

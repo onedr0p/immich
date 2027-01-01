@@ -472,188 +472,6 @@
       "title": "machineLearning",
       "type": "object"
     },
-    "metrics": {
-      "additionalProperties": false,
-      "properties": {
-        "dashboards": {
-          "additionalProperties": false,
-          "properties": {
-            "annotations": {
-              "additionalProperties": {
-                "type": "string"
-              },
-              "description": "ConfigMap annotations, for example `grafana_folder` if your Grafana sidecar reads the folder from it.",
-              "required": [],
-              "title": "annotations",
-              "type": "object"
-            },
-            "enabled": {
-              "description": "Create a ConfigMap with a Grafana dashboard for the metrics, labeled `grafana_dashboard: \"1\"` for the Grafana sidecar of kube-prometheus-stack. Requires `metrics.enabled`.",
-              "title": "enabled",
-              "type": "boolean"
-            },
-            "grafanaOperator": {
-              "additionalProperties": false,
-              "properties": {
-                "allowCrossNamespaceImport": {
-                  "description": "Let a Grafana in another namespace import the dashboard.",
-                  "title": "allowCrossNamespaceImport",
-                  "type": "boolean"
-                },
-                "enabled": {
-                  "description": "Create a GrafanaDashboard for the Grafana Operator, and leave out the sidecar label.",
-                  "title": "enabled",
-                  "type": "boolean"
-                },
-                "folder": {
-                  "description": "Folder of the dashboard. Empty uses the default folder of Grafana.",
-                  "title": "folder",
-                  "type": "string"
-                },
-                "matchLabels": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "description": "Labels of the Grafana that imports the dashboard. Required if `metrics.dashboards.grafanaOperator.enabled` is `true`.",
-                  "required": [],
-                  "title": "matchLabels",
-                  "type": "object"
-                },
-                "resyncPeriod": {
-                  "description": "How often the operator compares the dashboard with Grafana.",
-                  "title": "resyncPeriod",
-                  "type": "string"
-                }
-              },
-              "required": [],
-              "title": "grafanaOperator",
-              "type": "object"
-            },
-            "labels": {
-              "additionalProperties": {
-                "type": "string"
-              },
-              "description": "ConfigMap labels.",
-              "required": [],
-              "title": "labels",
-              "type": "object"
-            },
-            "namespace": {
-              "description": "Namespace of the dashboard objects. Empty uses the release namespace.",
-              "title": "namespace",
-              "type": "string"
-            }
-          },
-          "required": [],
-          "title": "dashboards",
-          "type": "object"
-        },
-        "enabled": {
-          "description": "Expose the server's Prometheus metrics on ports 8081 (api) and 8082 (microservices) through a metrics Service.",
-          "title": "enabled",
-          "type": "boolean"
-        },
-        "prometheusRule": {
-          "additionalProperties": false,
-          "properties": {
-            "additionalRuleAnnotations": {
-              "additionalProperties": {
-                "type": "string"
-              },
-              "description": "Extra annotations on every alert rule.",
-              "required": [],
-              "title": "additionalRuleAnnotations",
-              "type": "object"
-            },
-            "additionalRuleLabels": {
-              "additionalProperties": {
-                "type": "string"
-              },
-              "description": "Extra labels on every alert rule, for example a routing label for Alertmanager. The labels that a rule sets itself win.",
-              "required": [],
-              "title": "additionalRuleLabels",
-              "type": "object"
-            },
-            "annotations": {
-              "additionalProperties": {
-                "type": "string"
-              },
-              "description": "PrometheusRule annotations.",
-              "required": [],
-              "title": "annotations",
-              "type": "object"
-            },
-            "enabled": {
-              "description": "Create a Prometheus Operator PrometheusRule with alerts for missing metrics, failing jobs and stuck queues. Requires `metrics.serviceMonitor.enabled`.",
-              "title": "enabled",
-              "type": "boolean"
-            },
-            "jobsFailingFor": {
-              "description": "How long more than 10% of the jobs of one type must fail (at least 10 jobs in 15 minutes) before ImmichJobsFailing fires.",
-              "title": "jobsFailingFor",
-              "type": "string"
-            },
-            "labels": {
-              "additionalProperties": {
-                "type": "string"
-              },
-              "description": "PrometheusRule labels.",
-              "required": [],
-              "title": "labels",
-              "type": "object"
-            },
-            "metricsMissingFor": {
-              "description": "How long the metrics of a pod can be missing before ImmichMetricsMissing fires. An update that migrates the database can take longer.",
-              "title": "metricsMissingFor",
-              "type": "string"
-            },
-            "queueStuckFor": {
-              "description": "How long a queue can run jobs without finishing one before ImmichQueueStuck fires. Increase it if the conversion of one video takes longer.",
-              "title": "queueStuckFor",
-              "type": "string"
-            }
-          },
-          "required": [],
-          "title": "prometheusRule",
-          "type": "object"
-        },
-        "serviceMonitor": {
-          "additionalProperties": false,
-          "properties": {
-            "enabled": {
-              "description": "Create a Prometheus Operator ServiceMonitor for the metrics Service. Requires `metrics.enabled`.",
-              "title": "enabled",
-              "type": "boolean"
-            },
-            "interval": {
-              "description": "Scrape interval.",
-              "title": "interval",
-              "type": "string"
-            },
-            "labels": {
-              "additionalProperties": {
-                "type": "string"
-              },
-              "description": "ServiceMonitor labels.",
-              "required": [],
-              "title": "labels",
-              "type": "object"
-            },
-            "scrapeTimeout": {
-              "description": "Scrape timeout.",
-              "title": "scrapeTimeout",
-              "type": "string"
-            }
-          },
-          "required": [],
-          "title": "serviceMonitor",
-          "type": "object"
-        }
-      },
-      "required": [],
-      "title": "metrics",
-      "type": "object"
-    },
     "microservices": {
       "additionalProperties": false,
       "properties": {
@@ -765,6 +583,196 @@
       },
       "required": [],
       "title": "microservices",
+      "type": "object"
+    },
+    "monitoring": {
+      "additionalProperties": false,
+      "properties": {
+        "dashboards": {
+          "additionalProperties": false,
+          "properties": {
+            "annotations": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "ConfigMap annotations, for example `grafana_folder` if your Grafana sidecar reads the folder from it.",
+              "required": [],
+              "title": "annotations",
+              "type": "object"
+            },
+            "enabled": {
+              "description": "Create a ConfigMap with a Grafana dashboard for the metrics, labeled `grafana_dashboard: \"1\"` for the Grafana sidecar of kube-prometheus-stack. Requires `monitoring.metrics.enabled`.",
+              "title": "enabled",
+              "type": "boolean"
+            },
+            "grafanaOperator": {
+              "additionalProperties": false,
+              "properties": {
+                "allowCrossNamespaceImport": {
+                  "description": "Let a Grafana in another namespace import the dashboard.",
+                  "title": "allowCrossNamespaceImport",
+                  "type": "boolean"
+                },
+                "enabled": {
+                  "description": "Create a GrafanaDashboard for the Grafana Operator, and leave out the sidecar label.",
+                  "title": "enabled",
+                  "type": "boolean"
+                },
+                "folder": {
+                  "description": "Folder of the dashboard. Empty uses the default folder of Grafana.",
+                  "title": "folder",
+                  "type": "string"
+                },
+                "matchLabels": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "Labels of the Grafana that imports the dashboard. Required if `monitoring.dashboards.grafanaOperator.enabled` is `true`.",
+                  "required": [],
+                  "title": "matchLabels",
+                  "type": "object"
+                },
+                "resyncPeriod": {
+                  "description": "How often the operator compares the dashboard with Grafana.",
+                  "title": "resyncPeriod",
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "title": "grafanaOperator",
+              "type": "object"
+            },
+            "labels": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "ConfigMap labels.",
+              "required": [],
+              "title": "labels",
+              "type": "object"
+            },
+            "namespace": {
+              "description": "Namespace of the dashboard objects. Empty uses the release namespace.",
+              "title": "namespace",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "dashboards",
+          "type": "object"
+        },
+        "metrics": {
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Expose the server's Prometheus metrics on ports 8081 (api) and 8082 (microservices) through a metrics Service.",
+              "title": "enabled",
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "title": "metrics",
+          "type": "object"
+        },
+        "prometheusRule": {
+          "additionalProperties": false,
+          "properties": {
+            "additionalRuleAnnotations": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Extra annotations on every alert rule.",
+              "required": [],
+              "title": "additionalRuleAnnotations",
+              "type": "object"
+            },
+            "additionalRuleLabels": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Extra labels on every alert rule, for example a routing label for Alertmanager. The labels that a rule sets itself win.",
+              "required": [],
+              "title": "additionalRuleLabels",
+              "type": "object"
+            },
+            "annotations": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "PrometheusRule annotations.",
+              "required": [],
+              "title": "annotations",
+              "type": "object"
+            },
+            "enabled": {
+              "description": "Create a Prometheus Operator PrometheusRule with alerts for missing metrics, failing jobs and stuck queues. Requires `monitoring.serviceMonitor.enabled`.",
+              "title": "enabled",
+              "type": "boolean"
+            },
+            "jobsFailingFor": {
+              "description": "How long more than 10% of the jobs of one type must fail (at least 10 jobs in 15 minutes) before ImmichJobsFailing fires.",
+              "title": "jobsFailingFor",
+              "type": "string"
+            },
+            "labels": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "PrometheusRule labels.",
+              "required": [],
+              "title": "labels",
+              "type": "object"
+            },
+            "metricsMissingFor": {
+              "description": "How long the metrics of a pod can be missing before ImmichMetricsMissing fires. An update that migrates the database can take longer.",
+              "title": "metricsMissingFor",
+              "type": "string"
+            },
+            "queueStuckFor": {
+              "description": "How long a queue can run jobs without finishing one before ImmichQueueStuck fires. Increase it if the conversion of one video takes longer.",
+              "title": "queueStuckFor",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "prometheusRule",
+          "type": "object"
+        },
+        "serviceMonitor": {
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Create a Prometheus Operator ServiceMonitor for the metrics Service. Requires `monitoring.metrics.enabled`.",
+              "title": "enabled",
+              "type": "boolean"
+            },
+            "interval": {
+              "description": "Scrape interval.",
+              "title": "interval",
+              "type": "string"
+            },
+            "labels": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "ServiceMonitor labels.",
+              "required": [],
+              "title": "labels",
+              "type": "object"
+            },
+            "scrapeTimeout": {
+              "description": "Scrape timeout.",
+              "title": "scrapeTimeout",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "title": "serviceMonitor",
+          "type": "object"
+        }
+      },
+      "required": [],
+      "title": "monitoring",
       "type": "object"
     },
     "nameOverride": {
