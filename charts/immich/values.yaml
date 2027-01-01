@@ -225,6 +225,91 @@ server:
   # -- Dynamic resource allocation claims of the pod, such as a GPU. Reference them in `resources.claims`.
   resourceClaims: []
 
+microservices:
+  # -- Run the background jobs, such as thumbnails and transcoding, in a Deployment of their own instead of in the server pod. Both pods mount the library. The pod uses the image, environment, init containers, volumes and security contexts of `server`. See [Background jobs](#background-jobs).
+  enabled: false
+  # @schema
+  # type: integer
+  # minimum: 0
+  # @schema
+  # -- Number of background job pods.
+  replicas: 1
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # properties: {}
+  # @schema
+  # -- Deployment update strategy.
+  strategy:
+    type: Recreate
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # properties: {}
+  # @schema
+  # -- Resource requests and limits, for example a GPU for transcoding.
+  resources: {}
+  # @schema
+  # type: object
+  # additionalProperties:
+  #   type: string
+  # @schema
+  # -- Deployment annotations, for example `reloader.stakater.com/auto: "true"` to restart the pods when a Secret they read changes.
+  annotations: {}
+  # @schema
+  # type: object
+  # additionalProperties:
+  #   type: string
+  # @schema
+  # -- Pod annotations.
+  podAnnotations: {}
+  # @schema
+  # type: object
+  # additionalProperties:
+  #   type: string
+  # @schema
+  # -- Pod labels.
+  podLabels: {}
+  # -- RuntimeClass of the pod, for example `nvidia` for hardware transcoding.
+  runtimeClassName: ''
+  # -- PriorityClass of the pod.
+  priorityClassName: ''
+  # @schema
+  # type: object
+  # additionalProperties:
+  #   type: string
+  # @schema
+  # -- Node selector.
+  nodeSelector: {}
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  # @schema
+  # -- Tolerations.
+  tolerations: []
+  # @schema
+  # type: object
+  # additionalProperties: true
+  # properties: {}
+  # @schema
+  # -- Affinity.
+  affinity: {}
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  # @schema
+  # -- Topology spread constraints. Select the pods with the `app.kubernetes.io/instance` and `app.kubernetes.io/component` labels.
+  topologySpreadConstraints: []
+  # @schema
+  # type: array
+  # items:
+  #   type: object
+  # @schema
+  # -- Dynamic resource allocation claims of the pod, such as a GPU. Reference them in `resources.claims`.
+  resourceClaims: []
+
 machineLearning:
   # -- Run the machine learning service. When disabled, set `config.machineLearning` to point to another instance or to turn machine learning off.
   enabled: true
@@ -566,7 +651,7 @@ httpRoute:
   timeouts: {}
 
 networkPolicy:
-  # -- Create NetworkPolicies for the server and machine learning pods. The server accepts its ports from any peer. Machine learning accepts only the server and the `helm test` pod. Both reach the cluster's DNS, the ports in `egressPorts` and what `extraEgress` adds. The server also reaches PostgreSQL, Redis and machine learning.
+  # -- Create NetworkPolicies for the server, background job and machine learning pods. The server accepts its ports from any peer. The background job pods accept only their metrics port. Machine learning accepts only the server, the background job pods and the `helm test` pod. All of them reach the cluster's DNS, the ports in `egressPorts` and what `extraEgress` adds. The server and the background job pods also reach PostgreSQL, Redis and machine learning.
   enabled: false
   # @schema
   # enum: [auto, default, cilium, calico]

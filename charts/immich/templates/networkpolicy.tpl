@@ -17,40 +17,40 @@ k8s:io.kubernetes.pod.namespace: {{ .namespace | quote }}
 {{- end }}
 {{- end -}}
 
-{{- define "immich.networkPolicy.serverPorts" -}}
-{{- $ports := list 2283 }}
-{{- if .Values.metrics.enabled }}
-{{- $ports = concat $ports (list 8081 8082) }}
-{{- end }}
-{{- toJson $ports }}
-{{- end -}}
-
 {{- define "immich.networkPolicy.default" -}}
 {{- $root := .root }}
+{{- range $index, $server := .servers }}
+{{- if $index }}
+---
+{{- end }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: {{ include "immich.serverName" $root }}
+  name: {{ include "immich.componentName" (dict "context" $root "suffix" .component) }}
   namespace: {{ $root.Release.Namespace }}
   labels:
     {{- include "immich.labels" $root | nindent 4 }}
-    app.kubernetes.io/component: server
+    app.kubernetes.io/component: {{ .component }}
 spec:
   podSelector:
     matchLabels:
-      {{- toYaml .server | nindent 6 }}
+      {{- toYaml .labels | nindent 6 }}
   policyTypes:
     - Ingress
     - Egress
+  {{- with .ports }}
   ingress:
     - ports:
-        {{- range .serverPorts }}
+        {{- range . }}
         - port: {{ . }}
           protocol: TCP
         {{- end }}
+  {{- else }}
+  ingress: []
+  {{- end }}
   egress:
-    {{- include "immich.networkPolicy.defaultDNSEgress" .dns | nindent 4 }}
-    {{- range list .postgres .redis }}
+    {{- include "immich.networkPolicy.defaultDNSEgress" $.dns | nindent 4 }}
+    {{- range list $.postgres $.redis }}
     - to:
         - namespaceSelector:
             matchLabels:
@@ -68,14 +68,15 @@ spec:
     - to:
         - podSelector:
             matchLabels:
-              {{- toYaml .machineLearning | nindent 14 }}
+              {{- toYaml $.machineLearning | nindent 14 }}
       ports:
         - port: 3003
           protocol: TCP
     {{- end }}
-    {{- with .egressPorts }}
+    {{- with $.egressPorts }}
     {{- include "immich.networkPolicy.defaultPortsEgress" . | nindent 4 }}
     {{- end }}
+{{- end }}
 {{- if $root.Values.machineLearning.enabled }}
 ---
 apiVersion: networking.k8s.io/v1
@@ -95,12 +96,11 @@ spec:
     - Egress
   ingress:
     - from:
+        {{- range .clients }}
         - podSelector:
             matchLabels:
-              {{- toYaml .server | nindent 14 }}
-        - podSelector:
-            matchLabels:
-              {{- toYaml .test | nindent 14 }}
+              {{- toYaml . | nindent 14 }}
+        {{- end }}
       ports:
         - port: 3003
           protocol: TCP
@@ -141,30 +141,38 @@ spec:
 
 {{- define "immich.networkPolicy.cilium" -}}
 {{- $root := .root }}
+{{- range $index, $server := .servers }}
+{{- if $index }}
+---
+{{- end }}
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: {{ include "immich.serverName" $root }}
+  name: {{ include "immich.componentName" (dict "context" $root "suffix" .component) }}
   namespace: {{ $root.Release.Namespace }}
   labels:
     {{- include "immich.labels" $root | nindent 4 }}
-    app.kubernetes.io/component: server
+    app.kubernetes.io/component: {{ .component }}
 spec:
   endpointSelector:
     matchLabels:
-      {{- toYaml .server | nindent 6 }}
+      {{- toYaml .labels | nindent 6 }}
   ingress:
+    {{- with .ports }}
     - fromEntities:
         - all
       toPorts:
         - ports:
-            {{- range .serverPorts }}
+            {{- range . }}
             - port: {{ . | quote }}
               protocol: TCP
             {{- end }}
+    {{- else }}
+    - {}
+    {{- end }}
   egress:
-    {{- include "immich.networkPolicy.ciliumDNSEgress" .dns | nindent 4 }}
-    {{- range list .postgres .redis }}
+    {{- include "immich.networkPolicy.ciliumDNSEgress" $.dns | nindent 4 }}
+    {{- range list $.postgres $.redis }}
     - toEndpoints:
         - matchLabels:
             {{- include "immich.networkPolicy.ciliumLabels" . | nindent 12 }}
@@ -176,15 +184,16 @@ spec:
     {{- if $root.Values.machineLearning.enabled }}
     - toEndpoints:
         - matchLabels:
-            {{- toYaml .machineLearning | nindent 12 }}
+            {{- toYaml $.machineLearning | nindent 12 }}
       toPorts:
         - ports:
             - port: "3003"
               protocol: TCP
     {{- end }}
-    {{- with .egressPorts }}
+    {{- with $.egressPorts }}
     {{- include "immich.networkPolicy.ciliumPortsEgress" . | nindent 4 }}
     {{- end }}
+{{- end }}
 {{- if $root.Values.machineLearning.enabled }}
 ---
 apiVersion: cilium.io/v2
@@ -201,10 +210,10 @@ spec:
       {{- toYaml .machineLearning | nindent 6 }}
   ingress:
     - fromEndpoints:
+        {{- range .clients }}
         - matchLabels:
-            {{- toYaml .server | nindent 12 }}
-        - matchLabels:
-            {{- toYaml .test | nindent 12 }}
+            {{- toYaml . | nindent 12 }}
+        {{- end }}
       toPorts:
         - ports:
             - port: "3003"
@@ -252,30 +261,38 @@ spec:
 
 {{- define "immich.networkPolicy.calico" -}}
 {{- $root := .root }}
+{{- range $index, $server := .servers }}
+{{- if $index }}
+---
+{{- end }}
 apiVersion: projectcalico.org/v3
 kind: NetworkPolicy
 metadata:
-  name: {{ include "immich.serverName" $root }}
+  name: {{ include "immich.componentName" (dict "context" $root "suffix" .component) }}
   namespace: {{ $root.Release.Namespace }}
   labels:
     {{- include "immich.labels" $root | nindent 4 }}
-    app.kubernetes.io/component: server
+    app.kubernetes.io/component: {{ .component }}
 spec:
-  selector: {{ include "immich.networkPolicy.calicoSelector" .server | quote }}
+  selector: {{ include "immich.networkPolicy.calicoSelector" .labels | quote }}
   types:
     - Ingress
     - Egress
+  {{- with .ports }}
   ingress:
     - action: Allow
       protocol: TCP
       destination:
         ports:
-          {{- range .serverPorts }}
+          {{- range . }}
           - {{ . }}
           {{- end }}
+  {{- else }}
+  ingress: []
+  {{- end }}
   egress:
-    {{- include "immich.networkPolicy.calicoDNSEgress" .dns | trim | nindent 4 }}
-    {{- range list .postgres .redis }}
+    {{- include "immich.networkPolicy.calicoDNSEgress" $.dns | trim | nindent 4 }}
+    {{- range list $.postgres $.redis }}
     - action: Allow
       protocol: TCP
       destination:
@@ -288,13 +305,14 @@ spec:
     - action: Allow
       protocol: TCP
       destination:
-        selector: {{ include "immich.networkPolicy.calicoSelector" .machineLearning | quote }}
+        selector: {{ include "immich.networkPolicy.calicoSelector" $.machineLearning | quote }}
         ports:
           - 3003
     {{- end }}
-    {{- with .egressPorts }}
+    {{- with $.egressPorts }}
     {{- include "immich.networkPolicy.calicoPortsEgress" . | nindent 4 }}
     {{- end }}
+{{- end }}
 {{- if $root.Values.machineLearning.enabled }}
 ---
 apiVersion: projectcalico.org/v3
@@ -311,7 +329,7 @@ spec:
     - Ingress
     - Egress
   ingress:
-    {{- range list .server .test }}
+    {{- range .clients }}
     - action: Allow
       protocol: TCP
       source:
@@ -371,12 +389,22 @@ spec:
 {{- end }}
 {{- end }}
 {{- $selector := include "immich.selectorLabels" . | fromYaml }}
+{{- $serverLabels := merge (dict "app.kubernetes.io/component" "server") $selector }}
+{{- $servers := list (dict "component" "server" "labels" $serverLabels "ports" (.Values.metrics.enabled | ternary (list 2283 8081 8082) (list 2283))) }}
+{{- $clients := list $serverLabels }}
+{{- if .Values.microservices.enabled }}
+{{- $microservicesLabels := merge (dict "app.kubernetes.io/component" "microservices") $selector }}
+{{- $servers = list
+  (dict "component" "server" "labels" $serverLabels "ports" (.Values.metrics.enabled | ternary (list 2283 8081) (list 2283)))
+  (dict "component" "microservices" "labels" $microservicesLabels "ports" (.Values.metrics.enabled | ternary (list 8082) list))
+}}
+{{- $clients = append $clients $microservicesLabels }}
+{{- end }}
 {{- $context := dict
   "root" .
-  "server" (merge (dict "app.kubernetes.io/component" "server") $selector)
+  "servers" $servers
+  "clients" (append $clients (dict "app.kubernetes.io/instance" .Release.Name "app.kubernetes.io/component" "test"))
   "machineLearning" (merge (dict "app.kubernetes.io/component" "machine-learning") $selector)
-  "test" (dict "app.kubernetes.io/instance" .Release.Name "app.kubernetes.io/component" "test")
-  "serverPorts" (include "immich.networkPolicy.serverPorts" . | fromJsonArray)
   "egressPorts" $np.egressPorts
   "dns" (dict "namespace" $np.dns.namespace "podSelector" ($np.dns.podSelector | default (dict "k8s-app" "kube-dns")) "nodeLocalAddresses" $np.dns.nodeLocalAddresses)
   "postgres" (dict "namespace" ($np.postgres.namespace | default .Release.Namespace) "podSelector" $np.postgres.podSelector "port" (int $np.postgres.port))

@@ -171,7 +171,7 @@ server:
           path: /photos
 ```
 
-Both Deployments use the `Recreate` strategy by default. An upgrade stops the old pod before it starts the new one, so two pods never mount a ReadWriteOnce claim at the same time.
+The Deployments use the `Recreate` strategy by default. An upgrade stops the old pod before it starts the new one, so two pods never mount a ReadWriteOnce claim at the same time.
 
 To run more than one server, set `server.replicas`. Every replica mounts the same library, so the library must be an NFS volume or a ReadWriteMany claim, for example on CephFS. A claim in `server.persistence.cache.existingClaim` must also be ReadWriteMany. With such storage, you can use a rolling update, so a restart does not stop Immich:
 
@@ -195,6 +195,24 @@ The server can transcode videos on a GPU, as described in [Hardware Transcoding]
 - With dynamic resource allocation, list the claim in `server.resourceClaims` and reference it in `server.resources.claims`.
 
 The pod runs as user 1000. If a group on the node owns the device, such as `video` or `render`, add the ID of that group to `server.podSecurityContext.supplementalGroups`. Then select the acceleration in the video transcoding settings, or set `config.ffmpeg.accel`, for example to `qsv`.
+
+## Background jobs
+
+By default, the server pod answers the web and mobile apps and also runs the background jobs, such as thumbnails and video transcoding. To run the jobs in a pod of their own, set `microservices.enabled`. The jobs then have CPU and memory limits of their own, so a job that runs out of memory does not restart the web API. Only the pod that transcodes needs the GPU:
+
+```yaml
+microservices:
+  enabled: true
+  resources:
+    limits:
+      gpu.intel.com/i915: 1
+```
+
+The pod uses the image, environment, init containers, volumes and security contexts of `server`. It has its own replicas, resources, device claims, RuntimeClass and scheduling values, so set the device for [hardware transcoding](#hardware-transcoding) there instead of under `server`.
+
+Both pods mount the library. A ReadWriteOnce claim works only when both pods run on the same node. To run them on different nodes, use an NFS volume or a ReadWriteMany claim, as described in [Storage](#storage).
+
+The background job pod has no health checks, because it has no fixed port to check. If the jobs crash, the container exits and Kubernetes restarts it. Kubernetes does not notice jobs that hang.
 
 ## Machine learning
 
@@ -239,11 +257,11 @@ Immich reads the client IP address from the `X-Forwarded-For` header of trusted 
 
 ## Metrics
 
-Set `metrics.enabled` to expose the server's Prometheus metrics on ports 8081 (api) and 8082 (microservices) through the `immich-server-metrics` Service. With the Prometheus Operator, also set `metrics.serviceMonitor.enabled`. See [Monitoring](https://docs.immich.app/features/monitoring).
+Set `metrics.enabled` to expose the server's Prometheus metrics on ports 8081 (api) and 8082 (microservices) through the `immich-server-metrics` Service. With the Prometheus Operator, also set `metrics.serviceMonitor.enabled`. If the [background jobs](#background-jobs) run in a pod of their own, port 8082 moves to the `immich-microservices-metrics` Service, and the ServiceMonitor covers both Services. See [Monitoring](https://docs.immich.app/features/monitoring).
 
 ## Network policies
 
-Set `networkPolicy.enabled` to limit the traffic of the server and machine learning pods. Any client can then reach the server ports. Only the server and the `helm test` pod can reach machine learning. Both pods can reach the cluster's DNS and the TCP ports in `networkPolicy.egressPorts` at any address. The default port, 443, covers model downloads, the version check, OAuth and webhooks. The server can also reach PostgreSQL, the Redis-compatible server and machine learning.
+Set `networkPolicy.enabled` to limit the traffic of the server, background job and machine learning pods. Any client can then reach the server ports. The [background job](#background-jobs) pod accepts traffic only on its metrics port. Only the server, the background job pod and the `helm test` pod can reach machine learning. All of these pods can reach the cluster's DNS and the TCP ports in `networkPolicy.egressPorts` at any address. The default port, 443, covers model downloads, the version check, OAuth and webhooks. The server and the background job pod can also reach PostgreSQL, the Redis-compatible server and machine learning.
 
 `networkPolicy.type` selects the policy API:
 
@@ -330,7 +348,7 @@ To move a release:
 7. Install this chart, as described in [Install](#install). You can use the same release name.
 8. Run `helm test immich -n immich`, then sign in and make sure that your library is there.
 
-If you deployed Immich with the bjw-s app-template chart, follow the same steps, and map your values by what they do. app-template can create the library claim itself. In that case, do step 5 for the library claim, or the removal deletes your photos. If app-template mounted the library directly from NFS, set the same share in `server.persistence.data.volume`. If your library was mounted at `/usr/src/app/upload`, Immich finds it at `/data` when it first starts. It then rewrites the file paths in the database. On a large library, this takes a long time. Paths of external libraries do not change, so mount them at the same paths with `server.volumes` and `server.volumeMounts`.
+If you deployed Immich with the bjw-s app-template chart, follow the same steps, and map your values by what they do. app-template can create the library claim itself. In that case, do step 5 for the library claim, or the removal deletes your photos. If you ran the jobs in a separate controller with `IMMICH_WORKERS_EXCLUDE`, set `microservices.enabled` and remove the `IMMICH_WORKERS_*` variables. If app-template mounted the library directly from NFS, set the same share in `server.persistence.data.volume`. If your library was mounted at `/usr/src/app/upload`, Immich finds it at `/data` when it first starts. It then rewrites the file paths in the database. On a large library, this takes a long time. Paths of external libraries do not change, so mount them at the same paths with `server.volumes` and `server.volumeMounts`.
 
 ## Values
 
@@ -389,12 +407,26 @@ If you deployed Immich with the bjw-s app-template chart, follow the same steps,
 | metrics.serviceMonitor.interval | string | `"30s"` | Scrape interval. |
 | metrics.serviceMonitor.labels | object | `{}` | ServiceMonitor labels. |
 | metrics.serviceMonitor.scrapeTimeout | string | `"10s"` | Scrape timeout. |
+| microservices.affinity | object | `{}` | Affinity. |
+| microservices.annotations | object | `{}` | Deployment annotations, for example `reloader.stakater.com/auto: "true"` to restart the pods when a Secret they read changes. |
+| microservices.enabled | bool | `false` | Run the background jobs, such as thumbnails and transcoding, in a Deployment of their own instead of in the server pod. Both pods mount the library. The pod uses the image, environment, init containers, volumes and security contexts of `server`. See [Background jobs](#background-jobs). |
+| microservices.nodeSelector | object | `{}` | Node selector. |
+| microservices.podAnnotations | object | `{}` | Pod annotations. |
+| microservices.podLabels | object | `{}` | Pod labels. |
+| microservices.priorityClassName | string | `""` | PriorityClass of the pod. |
+| microservices.replicas | int | `1` | Number of background job pods. |
+| microservices.resourceClaims | list | `[]` | Dynamic resource allocation claims of the pod, such as a GPU. Reference them in `resources.claims`. |
+| microservices.resources | object | `{}` | Resource requests and limits, for example a GPU for transcoding. |
+| microservices.runtimeClassName | string | `""` | RuntimeClass of the pod, for example `nvidia` for hardware transcoding. |
+| microservices.strategy | object | `{"type":"Recreate"}` | Deployment update strategy. |
+| microservices.tolerations | list | `[]` | Tolerations. |
+| microservices.topologySpreadConstraints | list | `[]` | Topology spread constraints. Select the pods with the `app.kubernetes.io/instance` and `app.kubernetes.io/component` labels. |
 | nameOverride | string | `""` | Replaces the chart name in resource names. |
 | networkPolicy.dns.namespace | string | `"kube-system"` | Namespace of the cluster's DNS pods. |
 | networkPolicy.dns.nodeLocalAddresses | list | `[]` | Addresses of a NodeLocal DNSCache, such as `169.254.20.10`. The Cilium flavor allows DNS to the node itself instead, because Cilium gives the node's addresses the host identity. |
 | networkPolicy.dns.podSelector | object | `{}` | Labels of the cluster's DNS pods. Empty means `k8s-app: kube-dns`. |
 | networkPolicy.egressPorts | list | `[443]` | TCP ports that the server and machine learning pods can reach at any address. Port 443 covers model downloads, the version check, OAuth and webhooks. CiliumNetworkPolicy allows at most 40 ports in a rule. |
-| networkPolicy.enabled | bool | `false` | Create NetworkPolicies for the server and machine learning pods. The server accepts its ports from any peer. Machine learning accepts only the server and the `helm test` pod. Both reach the cluster's DNS, the ports in `egressPorts` and what `extraEgress` adds. The server also reaches PostgreSQL, Redis and machine learning. |
+| networkPolicy.enabled | bool | `false` | Create NetworkPolicies for the server, background job and machine learning pods. The server accepts its ports from any peer. The background job pods accept only their metrics port. Machine learning accepts only the server, the background job pods and the `helm test` pod. All of them reach the cluster's DNS, the ports in `egressPorts` and what `extraEgress` adds. The server and the background job pods also reach PostgreSQL, Redis and machine learning. |
 | networkPolicy.extraEgress | list | `[]` | More egress rules for the server and machine learning pods, in the `egress` format of a networking.k8s.io/v1 NetworkPolicy. They render as a NetworkPolicy of their own in every flavor, because Cilium and Calico allow what any policy that selects a pod allows. |
 | networkPolicy.postgres.namespace | string | `""` | Namespace of the PostgreSQL pods. Empty means the release namespace. |
 | networkPolicy.postgres.podSelector | object | `{}` | Labels of the PostgreSQL pods, such as `cnpg.io/cluster: immich-postgres`. CloudNativePG also gives that label to the pods of a Pooler. Empty selects every pod in `namespace`. |

@@ -515,6 +515,119 @@
       "title": "metrics",
       "type": "object"
     },
+    "microservices": {
+      "additionalProperties": false,
+      "properties": {
+        "affinity": {
+          "additionalProperties": true,
+          "description": "Affinity.",
+          "required": [],
+          "title": "affinity",
+          "type": "object"
+        },
+        "annotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Deployment annotations, for example `reloader.stakater.com/auto: \"true\"` to restart the pods when a Secret they read changes.",
+          "required": [],
+          "title": "annotations",
+          "type": "object"
+        },
+        "enabled": {
+          "description": "Run the background jobs, such as thumbnails and transcoding, in a Deployment of their own instead of in the server pod. Both pods mount the library. The pod uses the image, environment, init containers, volumes and security contexts of `server`. See [Background jobs](#background-jobs).",
+          "title": "enabled",
+          "type": "boolean"
+        },
+        "nodeSelector": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Node selector.",
+          "required": [],
+          "title": "nodeSelector",
+          "type": "object"
+        },
+        "podAnnotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Pod annotations.",
+          "required": [],
+          "title": "podAnnotations",
+          "type": "object"
+        },
+        "podLabels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Pod labels.",
+          "required": [],
+          "title": "podLabels",
+          "type": "object"
+        },
+        "priorityClassName": {
+          "description": "PriorityClass of the pod.",
+          "title": "priorityClassName",
+          "type": "string"
+        },
+        "replicas": {
+          "description": "Number of background job pods.",
+          "minimum": 0,
+          "title": "replicas",
+          "type": "integer"
+        },
+        "resourceClaims": {
+          "description": "Dynamic resource allocation claims of the pod, such as a GPU. Reference them in `resources.claims`.",
+          "items": {
+            "required": [],
+            "type": "object"
+          },
+          "title": "resourceClaims",
+          "type": "array"
+        },
+        "resources": {
+          "additionalProperties": true,
+          "description": "Resource requests and limits, for example a GPU for transcoding.",
+          "required": [],
+          "title": "resources",
+          "type": "object"
+        },
+        "runtimeClassName": {
+          "description": "RuntimeClass of the pod, for example `nvidia` for hardware transcoding.",
+          "title": "runtimeClassName",
+          "type": "string"
+        },
+        "strategy": {
+          "additionalProperties": true,
+          "description": "Deployment update strategy.",
+          "required": [],
+          "title": "strategy",
+          "type": "object"
+        },
+        "tolerations": {
+          "description": "Tolerations.",
+          "items": {
+            "required": [],
+            "type": "object"
+          },
+          "title": "tolerations",
+          "type": "array"
+        },
+        "topologySpreadConstraints": {
+          "description": "Topology spread constraints. Select the pods with the `app.kubernetes.io/instance` and `app.kubernetes.io/component` labels.",
+          "items": {
+            "required": [],
+            "type": "object"
+          },
+          "title": "topologySpreadConstraints",
+          "type": "array"
+        }
+      },
+      "required": [],
+      "title": "microservices",
+      "type": "object"
+    },
     "nameOverride": {
       "description": "Replaces the chart name in resource names.",
       "title": "nameOverride",
@@ -566,7 +679,7 @@
           "type": "array"
         },
         "enabled": {
-          "description": "Create NetworkPolicies for the server and machine learning pods. The server accepts its ports from any peer. Machine learning accepts only the server and the `helm test` pod. Both reach the cluster's DNS, the ports in `egressPorts` and what `extraEgress` adds. The server also reaches PostgreSQL, Redis and machine learning.",
+          "description": "Create NetworkPolicies for the server, background job and machine learning pods. The server accepts its ports from any peer. The background job pods accept only their metrics port. Machine learning accepts only the server, the background job pods and the `helm test` pod. All of them reach the cluster's DNS, the ports in `egressPorts` and what `extraEgress` adds. The server and the background job pods also reach PostgreSQL, Redis and machine learning.",
           "title": "enabled",
           "type": "boolean"
         },

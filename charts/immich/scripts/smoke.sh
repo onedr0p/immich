@@ -188,4 +188,26 @@ owner=$(kubectl -n "$ns" exec immich-postgres-1 -c postgres -- \
   psql -U postgres -d immich -tAc "select tableowner from pg_tables where schemaname = 'public' and tablename = 'asset'")
 [[ "$owner" == immich ]] || { echo "the asset table is owned by $owner, not immich" >&2; exit 1; }
 
+log "moving the background jobs to their own Deployment"
+helm upgrade immich "$CHART_DIR" \
+  --namespace "$ns" \
+  --reuse-values \
+  --set microservices.enabled=true \
+  --wait \
+  --timeout 15m
+helm test immich --namespace "$ns" --logs
+
+jobs_log=""
+for _ in {1..60}; do
+  jobs_log=$(kubectl -n "$ns" logs deployment/immich-microservices)
+  if [[ "$jobs_log" == *"Immich Microservices is running"* ]]; then
+    break
+  fi
+  sleep 5
+done
+[[ "$jobs_log" == *"Immich Microservices is running"* ]] || { echo "the background jobs did not start" >&2; exit 1; }
+[[ "$jobs_log" != *"Starting api worker"* ]] || { echo "the background job pod also runs the API" >&2; exit 1; }
+server_log=$(kubectl -n "$ns" logs deployment/immich-server)
+[[ "$server_log" != *"Starting microservices worker"* ]] || { echo "the server pod still runs the background jobs" >&2; exit 1; }
+
 log "smoke test passed"

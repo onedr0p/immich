@@ -358,6 +358,103 @@ tests:
           value: projectcalico.org/orchestrator == 'k8s' && app.kubernetes.io/component == 'test' && app.kubernetes.io/instance == 'RELEASE-NAME'
         documentIndex: 1
 
+  - it: covers the background job pods in the default flavor
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.type: default
+      microservices.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 3
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-immich-microservices
+        documentIndex: 1
+      - equal:
+          path: spec.podSelector.matchLabels["app.kubernetes.io/component"]
+          value: microservices
+        documentIndex: 1
+      - equal:
+          path: spec.ingress
+          value: []
+        documentIndex: 1
+      - equal:
+          path: spec.ingress[0].from[1].podSelector.matchLabels["app.kubernetes.io/component"]
+          value: microservices
+        documentIndex: 2
+
+  - it: covers the background job pods in the cilium flavor
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.type: cilium
+      microservices.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 3
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-immich-microservices
+        documentIndex: 1
+      - equal:
+          path: spec.endpointSelector.matchLabels["app.kubernetes.io/component"]
+          value: microservices
+        documentIndex: 1
+      - equal:
+          path: spec.ingress
+          value: [{}]
+        documentIndex: 1
+      - equal:
+          path: spec.ingress[0].fromEndpoints[1].matchLabels["app.kubernetes.io/component"]
+          value: microservices
+        documentIndex: 2
+
+  - it: covers the background job pods in the calico flavor
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.type: calico
+      microservices.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 3
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-immich-microservices
+        documentIndex: 1
+      - matchRegex:
+          path: spec.selector
+          pattern: component == 'microservices'
+        documentIndex: 1
+      - equal:
+          path: spec.ingress
+          value: []
+        documentIndex: 1
+      - equal:
+          path: spec.ingress[1].source.selector
+          value: projectcalico.org/orchestrator == 'k8s' && app.kubernetes.io/component == 'microservices' && app.kubernetes.io/instance == 'RELEASE-NAME' && app.kubernetes.io/name == 'immich'
+        documentIndex: 2
+
+  - it: moves the worker metrics port to the background job pods
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.type: default
+      microservices.enabled: true
+      metrics.enabled: true
+    asserts:
+      - equal:
+          path: spec.ingress[0].ports
+          value:
+            - port: 2283
+              protocol: TCP
+            - port: 8081
+              protocol: TCP
+        documentIndex: 0
+      - equal:
+          path: spec.ingress[0].ports
+          value:
+            - port: 8082
+              protocol: TCP
+        documentIndex: 1
+
   - it: adds the extra egress rules as a standard NetworkPolicy in every flavor
     set:
       networkPolicy.enabled: true

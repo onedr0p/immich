@@ -101,33 +101,41 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{- define "immich.serverEnv" -}}
+{{- $root := .context -}}
 - name: DB_URL
   valueFrom:
     secretKeyRef:
-      name: {{ .Values.database.existingSecret | quote }}
-      key: {{ .Values.database.key | quote }}
+      name: {{ $root.Values.database.existingSecret | quote }}
+      key: {{ $root.Values.database.key | quote }}
 - name: REDIS_HOSTNAME
-  value: {{ .Values.redis.host | quote }}
+  value: {{ $root.Values.redis.host | quote }}
 - name: REDIS_PORT
-  value: {{ .Values.redis.port | quote }}
-{{- if .Values.redis.existingSecret }}
+  value: {{ $root.Values.redis.port | quote }}
+{{- if $root.Values.redis.existingSecret }}
 - name: REDIS_PASSWORD
   valueFrom:
     secretKeyRef:
-      name: {{ .Values.redis.existingSecret | quote }}
-      key: {{ .Values.redis.key | quote }}
+      name: {{ $root.Values.redis.existingSecret | quote }}
+      key: {{ $root.Values.redis.key | quote }}
 {{- end }}
-{{- if include "immich.hasConfigFile" . }}
+{{- if include "immich.hasConfigFile" $root }}
 - name: IMMICH_CONFIG_FILE
   value: /config/config.yaml
 {{- end }}
-{{- if .Values.machineLearning.enabled }}
+{{- if $root.Values.machineLearning.enabled }}
 - name: IMMICH_CONFIG_MACHINE_LEARNING_URLS
-  value: {{ list (include "immich.machineLearningUrl" .) | toJson | quote }}
+  value: {{ list (include "immich.machineLearningUrl" $root) | toJson | quote }}
 {{- end }}
-{{- if .Values.metrics.enabled }}
+{{- if $root.Values.metrics.enabled }}
 - name: IMMICH_TELEMETRY_INCLUDE
   value: all
+{{- end }}
+{{- if eq .component "microservices" }}
+- name: IMMICH_WORKERS_EXCLUDE
+  value: api
+{{- else if $root.Values.microservices.enabled }}
+- name: IMMICH_WORKERS_INCLUDE
+  value: api
 {{- end }}
 {{- end }}
 

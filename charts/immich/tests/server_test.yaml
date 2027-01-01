@@ -237,6 +237,37 @@ tests:
             containerPort: 8082
             protocol: TCP
 
+  - it: runs only the API when the background jobs have their own Deployment
+    set:
+      microservices.enabled: true
+      metrics.enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: IMMICH_WORKERS_INCLUDE
+            value: api
+      - equal:
+          path: spec.template.spec.containers[0].ports
+          value:
+            - name: http
+              containerPort: 2283
+              protocol: TCP
+            - name: api-metrics
+              containerPort: 8081
+              protocol: TCP
+      - exists:
+          path: spec.template.spec.containers[0].readinessProbe
+
+  - it: refuses the workers variable when the background jobs have their own Deployment
+    set:
+      microservices.enabled: true
+      server.env:
+        IMMICH_WORKERS_INCLUDE: api,microservices
+    asserts:
+      - failedTemplate:
+          errorPattern: server.env.IMMICH_WORKERS_INCLUDE is set by the chart
+
   - it: leaves the machine learning URL to config when machine learning is disabled
     set:
       machineLearning.enabled: false

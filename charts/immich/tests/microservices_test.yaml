@@ -1,0 +1,185 @@
+suite: microservices
+templates:
+  - microservices.tpl
+values:
+  - ../ci/lint-values.yaml
+tests:
+  - it: renders nothing by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: runs the background jobs in a Deployment of their own
+    set:
+      microservices.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: Deployment
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-immich-microservices
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/component: microservices
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/name: immich
+      - isSubset:
+          path: spec.template.metadata.labels
+          content:
+            app.kubernetes.io/component: microservices
+      - equal:
+          path: spec.strategy.type
+          value: Recreate
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: IMMICH_WORKERS_EXCLUDE
+            value: api
+      - notExists:
+          path: spec.template.spec.containers[0].ports
+      - notExists:
+          path: spec.template.spec.containers[0].livenessProbe
+      - notExists:
+          path: spec.template.spec.containers[0].readinessProbe
+      - notExists:
+          path: spec.template.spec.containers[0].startupProbe
+
+  - it: shares the image, environment, volumes and security contexts of the server
+    set:
+      microservices.enabled: true
+      server.image.repository: registry.example.com/immich-server
+      server.env:
+        TZ: Europe/Berlin
+      server.envFrom:
+        - secretRef:
+            name: immich-env
+      server.podSecurityContext.supplementalGroups: [44]
+      server.initContainers:
+        - name: wait-for-postgres
+          image: busybox
+      server.volumes:
+        - name: photos
+          emptyDir: {}
+      server.volumeMounts:
+        - name: photos
+          mountPath: /mnt/photos
+      config.trash.days: 7
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.containers[0].image
+          pattern: '^registry\.example\.com/immich-server:'
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TZ
+            value: Europe/Berlin
+      - equal:
+          path: spec.template.spec.containers[0].envFrom[0].secretRef.name
+          value: immich-env
+      - equal:
+          path: spec.template.spec.securityContext.supplementalGroups
+          value: [44]
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: wait-for-postgres
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: data
+            persistentVolumeClaim:
+              claimName: immich-data
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: photos
+            mountPath: /mnt/photos
+      - exists:
+          path: spec.template.metadata.annotations["checksum/config"]
+
+  - it: has scheduling and resources of its own
+    set:
+      microservices:
+        enabled: true
+        replicas: 2
+        strategy:
+          type: RollingUpdate
+        resources:
+          limits:
+            gpu.intel.com/i915: 1
+        resourceClaims:
+          - name: gpu
+            resourceClaimTemplateName: gpu
+        runtimeClassName: nvidia
+        priorityClassName: low
+        nodeSelector:
+          gpu: 'true'
+        tolerations:
+          - key: gpu
+            operator: Exists
+        annotations:
+          reloader.stakater.com/auto: 'true'
+        podAnnotations:
+          example.com/a: b
+        podLabels:
+          example.com/c: d
+      server.nodeSelector:
+        gpu: 'false'
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 2
+      - equal:
+          path: spec.strategy.type
+          value: RollingUpdate
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits["gpu.intel.com/i915"]
+          value: 1
+      - equal:
+          path: spec.template.spec.resourceClaims[0].name
+          value: gpu
+      - equal:
+          path: spec.template.spec.runtimeClassName
+          value: nvidia
+      - equal:
+          path: spec.template.spec.priorityClassName
+          value: low
+      - equal:
+          path: spec.template.spec.nodeSelector
+          value:
+            gpu: 'true'
+      - equal:
+          path: spec.template.spec.tolerations[0].key
+          value: gpu
+      - equal:
+          path: metadata.annotations["reloader.stakater.com/auto"]
+          value: 'true'
+      - equal:
+          path: spec.template.metadata.annotations["example.com/a"]
+          value: b
+      - equal:
+          path: spec.template.metadata.labels["example.com/c"]
+          value: d
+
+  - it: exposes only the worker metrics
+    set:
+      microservices.enabled: true
+      metrics.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].ports
+          value:
+            - name: worker-metrics
+              containerPort: 8082
+              protocol: TCP
+
+  - it: refuses a pod label the chart sets
+    set:
+      microservices.enabled: true
+      microservices.podLabels:
+        app.kubernetes.io/component: other
+    asserts:
+      - failedTemplate:
+          errorPattern: microservices.podLabels.app.kubernetes.io/component is set by the chart

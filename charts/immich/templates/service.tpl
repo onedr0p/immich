@@ -37,13 +37,36 @@ spec:
       port: 8081
       targetPort: api-metrics
       protocol: TCP
+    {{- if not .Values.microservices.enabled }}
+    - name: worker-metrics
+      port: 8082
+      targetPort: worker-metrics
+      protocol: TCP
+    {{- end }}
+  selector:
+    {{- include "immich.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: server
+{{- end }}
+{{- if and .Values.metrics.enabled .Values.microservices.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "immich.componentName" (dict "context" . "suffix" "microservices-metrics") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "immich.labels" . | nindent 4 }}
+    app.kubernetes.io/component: metrics
+spec:
+  type: ClusterIP
+  ports:
     - name: worker-metrics
       port: 8082
       targetPort: worker-metrics
       protocol: TCP
   selector:
     {{- include "immich.selectorLabels" . | nindent 4 }}
-    app.kubernetes.io/component: server
+    app.kubernetes.io/component: microservices
 {{- end }}
 {{- if .Values.machineLearning.enabled }}
 ---

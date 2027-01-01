@@ -52,6 +52,42 @@ tests:
           value: server
         documentIndex: 1
 
+  - it: splits the metrics Service when the background jobs have their own Deployment
+    set:
+      metrics.enabled: true
+      microservices.enabled: true
+    asserts:
+      - hasDocuments:
+          count: 4
+      - equal:
+          path: spec.ports
+          value:
+            - name: api-metrics
+              port: 8081
+              targetPort: api-metrics
+              protocol: TCP
+        documentIndex: 1
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-immich-microservices-metrics
+        documentIndex: 2
+      - equal:
+          path: metadata.labels["app.kubernetes.io/component"]
+          value: metrics
+        documentIndex: 2
+      - equal:
+          path: spec.ports
+          value:
+            - name: worker-metrics
+              port: 8082
+              targetPort: worker-metrics
+              protocol: TCP
+        documentIndex: 2
+      - equal:
+          path: spec.selector["app.kubernetes.io/component"]
+          value: microservices
+        documentIndex: 2
+
   - it: leaves out the machine learning Service when disabled
     set:
       machineLearning.enabled: false
