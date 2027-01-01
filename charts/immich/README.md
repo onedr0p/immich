@@ -335,6 +335,29 @@ networkPolicy:
           protocol: TCP
 ```
 
+## Backups
+
+The chart does not back up your photos or your database. Immich includes [FUTO Backups](https://docs.futo.cloud/), which makes encrypted backups of both. Set it up under Backups in the Immich administration. It needs no values in this chart:
+
+- The backups run in the server pod, also if the [background jobs](#background-jobs) run in a pod of their own. If you set limits in `server.resources`, leave enough memory for the backups.
+- Immich keeps the encryption key in the PostgreSQL database. Save the recovery key outside the cluster. Without it, you cannot restore the backups after you lose the database.
+- The backups connect to port 443 only. `networkPolicy.egressPorts` allows it by default.
+- The backup cache is the `restic-cache` folder of the library. If the library is on slow network storage, mount another volume there:
+
+```yaml
+server:
+  volumes:
+    - name: restic-cache
+      emptyDir: {}
+  volumeMounts:
+    - name: restic-cache
+      mountPath: /data/restic-cache
+```
+
+An `emptyDir` is empty in every new pod, and the next backup fills it again.
+
+To restore a backup to a new cluster, install the chart and do not create an admin account. Select Restore From Backup on the welcome page instead, as described in [Restoring files](https://docs.futo.cloud/guides/restore).
+
 ## Upgrades and going back
 
 Before every upgrade, back up the database first and the library second. The server runs database migrations when it starts, and older releases cannot run on a migrated database. Rolling back the chart does not undo the migrations, so going back means restoring the database backup taken before the upgrade, for example with CloudNativePG's recovery. The restored database does not know the photos that you uploaded after the backup, and it still lists the photos that you deleted after it. If Immich moved files after the backup, for example for a new storage template, also restore the library backup. Without it, the database points to files that are no longer there. See [Backup and Restore](https://docs.immich.app/administration/backup-and-restore). Read the [release notes](https://github.com/immich-app/immich/releases) before a major upgrade.
