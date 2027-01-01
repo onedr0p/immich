@@ -269,7 +269,7 @@ Immich reads the client IP address from the `X-Forwarded-For` header of trusted 
 
 Set `metrics.enabled` to expose the server's Prometheus metrics on ports 8081 (api) and 8082 (microservices) through the `immich-server-metrics` Service. With the Prometheus Operator, also set `metrics.serviceMonitor.enabled`. If the [background jobs](#background-jobs) run in a pod of their own, port 8082 moves to the `immich-microservices-metrics` Service, and the ServiceMonitor covers both Services. See [Monitoring](https://docs.immich.app/features/monitoring).
 
-Set `metrics.dashboards.enabled` to create a ConfigMap with a Grafana dashboard. It shows users, background jobs, machine learning, database and storage calls, CPU and memory. The Grafana sidecar of kube-prometheus-stack imports it. If you use the Grafana Operator, also set `metrics.dashboards.grafanaOperator.enabled` and the labels of your Grafana in `metrics.dashboards.grafanaOperator.matchLabels`. Without the chart, import `dashboards/immich.json` into Grafana yourself.
+Set `metrics.dashboards.enabled` to create a ConfigMap with a Grafana dashboard. It shows the version, users, background jobs, machine learning, database and storage calls, CPU and memory. The Grafana sidecar of kube-prometheus-stack imports it. If you use the Grafana Operator, also set `metrics.dashboards.grafanaOperator.enabled` and the labels of your Grafana in `metrics.dashboards.grafanaOperator.matchLabels`. Without the chart, import `dashboards/immich.json` into Grafana yourself.
 
 ## Network policies
 

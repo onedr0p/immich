@@ -22,6 +22,69 @@
     {
       "id": 2,
       "type": "stat",
+      "title": "Version",
+      "description": "Immich version that runs now. Two versions show while an update replaces the pods.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "name",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (service_version) (target_info{service_name=\"immich\", namespace=~\"$namespace\", job=~\"$job\", instance=~\"$instance\"})",
+          "legendFormat": "{{service_version}}",
+          "range": false,
+          "instant": true,
+          "format": "time_series",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
       "title": "Users",
       "description": "Users that are not deleted.",
       "datasource": {
@@ -31,7 +94,7 @@
       "gridPos": {
         "h": 4,
         "w": 4,
-        "x": 0,
+        "x": 4,
         "y": 1
       },
       "fieldConfig": {
@@ -84,7 +147,7 @@
       ]
     },
     {
-      "id": 3,
+      "id": 4,
       "type": "stat",
       "title": "Running jobs",
       "description": "Background jobs that run now. Immich has no metric for the jobs that wait.",
@@ -94,8 +157,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 4,
+        "w": 3,
+        "x": 8,
         "y": 1
       },
       "fieldConfig": {
@@ -148,7 +211,7 @@
       ]
     },
     {
-      "id": 4,
+      "id": 5,
       "type": "stat",
       "title": "Completed jobs",
       "description": "Background jobs that finished since Immich started, with or without success.",
@@ -159,7 +222,7 @@
       "gridPos": {
         "h": 4,
         "w": 4,
-        "x": 8,
+        "x": 11,
         "y": 1
       },
       "fieldConfig": {
@@ -212,7 +275,7 @@
       ]
     },
     {
-      "id": 5,
+      "id": 6,
       "type": "stat",
       "title": "Failed jobs",
       "description": "Background jobs that failed since Immich started.",
@@ -222,8 +285,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 12,
+        "w": 3,
+        "x": 15,
         "y": 1
       },
       "fieldConfig": {
@@ -280,7 +343,7 @@
       ]
     },
     {
-      "id": 6,
+      "id": 7,
       "type": "stat",
       "title": "CPU",
       "description": "CPU cores that the server and the background jobs use together.",
@@ -290,8 +353,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 16,
+        "w": 3,
+        "x": 18,
         "y": 1
       },
       "fieldConfig": {
@@ -344,7 +407,7 @@
       ]
     },
     {
-      "id": 7,
+      "id": 8,
       "type": "stat",
       "title": "Memory",
       "description": "Memory that the server and the background jobs use together.",
@@ -354,8 +417,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 20,
+        "w": 3,
+        "x": 21,
         "y": 1
       },
       "fieldConfig": {
@@ -407,7 +470,7 @@
       ]
     },
     {
-      "id": 8,
+      "id": 9,
       "type": "row",
       "title": "Background jobs",
       "collapsed": false,
@@ -420,7 +483,7 @@
       "panels": []
     },
     {
-      "id": 9,
+      "id": 10,
       "type": "timeseries",
       "title": "Running jobs by queue",
       "description": "Jobs that run now in each queue.",
@@ -430,7 +493,7 @@
       },
       "gridPos": {
         "h": 11,
-        "w": 8,
+        "w": 12,
         "x": 0,
         "y": 6
       },
@@ -488,7 +551,7 @@
       ]
     },
     {
-      "id": 10,
+      "id": 11,
       "type": "timeseries",
       "title": "Completed jobs by queue",
       "description": "Jobs that finished per minute in each queue, with or without success.",
@@ -498,8 +561,8 @@
       },
       "gridPos": {
         "h": 11,
-        "w": 8,
-        "x": 8,
+        "w": 12,
+        "x": 12,
         "y": 6
       },
       "fieldConfig": {
@@ -556,7 +619,133 @@
       ]
     },
     {
-      "id": 11,
+      "id": 12,
+      "type": "timeseries",
+      "title": "Job results",
+      "description": "Jobs that finished per minute, by result. Immich skips a job that has nothing to do, for example because the feature is off.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 17
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "opm",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "success"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Success"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "skipped"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Skipped"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Failed"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "sum by (result) (rate(label_replace(label_replace({__name__=~\"immich_jobs_(.+)_(success|failed|skipped)_total\", namespace=~\"$namespace\", job=~\"$job\", instance=~\"$instance\"}, \"result\", \"$2\", \"__name__\", \"immich_jobs_(.+)_(success|failed|skipped)_total\"), \"name\", \"$1\", \"__name__\", \"immich_jobs_(.+)_(success|failed|skipped)_total\")[$__rate_interval:10s])) * 60",
+          "legendFormat": "{{result}}",
+          "range": true,
+          "instant": false,
+          "format": "time_series",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 13,
       "type": "timeseries",
       "title": "Failed jobs by type",
       "description": "Jobs that failed since Immich started. Empty until the first failure. The server log has the reason.",
@@ -565,10 +754,10 @@
         "uid": "${datasource}"
       },
       "gridPos": {
-        "h": 11,
-        "w": 8,
-        "x": 16,
-        "y": 6
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 17
       },
       "fieldConfig": {
         "defaults": {
@@ -624,7 +813,7 @@
       ]
     },
     {
-      "id": 12,
+      "id": 14,
       "type": "row",
       "title": "Machine learning",
       "collapsed": false,
@@ -632,12 +821,12 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 17
+        "y": 25
       },
       "panels": []
     },
     {
-      "id": 13,
+      "id": 15,
       "type": "timeseries",
       "title": "Requests",
       "description": "Requests per minute from Immich to machine learning that got an answer.",
@@ -649,7 +838,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 18
+        "y": 26
       },
       "fieldConfig": {
         "defaults": {
@@ -744,7 +933,7 @@
       ]
     },
     {
-      "id": 14,
+      "id": 16,
       "type": "timeseries",
       "title": "Response time (p95)",
       "description": "95% of the requests to machine learning are faster than this. The first request after a start also loads or downloads the model. Immich counts everything over 10 seconds as 10 seconds.",
@@ -756,7 +945,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 18
+        "y": 26
       },
       "fieldConfig": {
         "defaults": {
@@ -851,7 +1040,7 @@
       ]
     },
     {
-      "id": 15,
+      "id": 17,
       "type": "row",
       "title": "Database and storage",
       "collapsed": false,
@@ -859,12 +1048,12 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 26
+        "y": 34
       },
       "panels": []
     },
     {
-      "id": 16,
+      "id": 18,
       "type": "timeseries",
       "title": "Slowest calls",
       "description": "The 10 internal calls with the highest average duration, mostly database queries and file access. Events, job handling, media processing and machine learning are left out.",
@@ -876,7 +1065,7 @@
         "h": 11,
         "w": 12,
         "x": 0,
-        "y": 27
+        "y": 35
       },
       "fieldConfig": {
         "defaults": {
@@ -932,7 +1121,7 @@
       ]
     },
     {
-      "id": 17,
+      "id": 19,
       "type": "timeseries",
       "title": "Most frequent calls",
       "description": "The 10 internal calls that run most often.",
@@ -944,7 +1133,7 @@
         "h": 11,
         "w": 12,
         "x": 12,
-        "y": 27
+        "y": 35
       },
       "fieldConfig": {
         "defaults": {
@@ -1000,7 +1189,7 @@
       ]
     },
     {
-      "id": 18,
+      "id": 20,
       "type": "row",
       "title": "Resources",
       "collapsed": false,
@@ -1008,12 +1197,12 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 38
+        "y": 46
       },
       "panels": []
     },
     {
-      "id": 19,
+      "id": 21,
       "type": "timeseries",
       "title": "CPU by process",
       "description": "CPU cores that each Immich process uses. Port 8081 is the API and port 8082 runs the background jobs.",
@@ -1025,7 +1214,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 39
+        "y": 47
       },
       "fieldConfig": {
         "defaults": {
@@ -1081,7 +1270,7 @@
       ]
     },
     {
-      "id": 20,
+      "id": 22,
       "type": "timeseries",
       "title": "Memory by process",
       "description": "Memory that each Immich process uses. Port 8081 is the API and port 8082 runs the background jobs.",
@@ -1093,7 +1282,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 39
+        "y": 47
       },
       "fieldConfig": {
         "defaults": {
